@@ -13,18 +13,18 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+
+            // 登录信息
+            $table->string('username')->unique(); // 登录名 (替代 email)
+            $table->string('password');           // 登录验证 Hash (服务器看不懂原密码)
+
+            // E2EE 核心字段 (用于端到端加密)
+            $table->text('public_key');            // 公钥：别人发消息给你时用
+            $table->text('encrypted_private_key'); // 私钥包裹：只有你能解开
+            $table->string('salt');                // 盐：用于前端生成解密密钥
+
             $table->rememberToken();
             $table->timestamps();
-        });
-
-        Schema::create('password_reset_tokens', function (Blueprint $table) {
-            $table->string('email')->primary();
-            $table->string('token');
-            $table->timestamp('created_at')->nullable();
         });
 
         Schema::create('sessions', function (Blueprint $table) {
