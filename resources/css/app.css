@@ -5,7 +5,52 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
+/* 1. 强制开启 Class 策略的 Dark Mode */
+@variant dark (&:where(.dark, .dark *));
+
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    /* 2. 将 Tailwind 的工具类映射到原生 CSS 变量 */
+    /* 这样 Alpine.js 只需要修改 --theme-primary 的值，整个网站就会变色 */
+
+    /* 主色调 (Primary) */
+    --color-primary: var(--theme-primary);
+    --color-primary-fg: var(--theme-primary-fg); /* 放在主色上的文字颜色 */
+
+    /* 背景色 (Canvas) - 用于暗黑模式切换 */
+    --color-canvas: var(--theme-canvas);
+    --color-card: var(--theme-card);
+
+    /* 字体 */
+    --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* 3. 定义默认值 (Light Mode) */
+:root {
+    /* 默认紫色系 (Violet) */
+    --theme-primary: #7c3aed; /* Violet-600 */
+    --theme-primary-fg: #ffffff;
+
+    --theme-canvas: #f3f4f6; /* Gray-100 */
+    --theme-card: #ffffff;   /* White */
+}
+
+/* 4. 定义暗黑模式值 (Dark Mode) */
+:root.dark {
+    /* 暗黑模式下，主色调稍微亮一点，背景变深 */
+    --theme-primary: #8b5cf6; /* Violet-500 */
+
+    --theme-canvas: #111827; /* Gray-900 */
+    --theme-card: #1f2937;   /* Gray-800 */
+}
+
+/* 5. 基础样式过渡 */
+body {
+    background-color: var(--theme-canvas);
+    color: #1f2937; /* Gray-800 */
+    transition-property: color, background-color, border-color;
+    transition-duration: 300ms;
+}
+
+:root.dark body {
+    color: #f3f4f6; /* Gray-100 */
 }
