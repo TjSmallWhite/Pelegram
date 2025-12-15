@@ -10,13 +10,12 @@
 
 @theme {
     /* 2. 将 Tailwind 的工具类映射到原生 CSS 变量 */
-    /* 这样 Alpine.js 只需要修改 --theme-primary 的值，整个网站就会变色 */
 
     /* 主色调 (Primary) */
     --color-primary: var(--theme-primary);
-    --color-primary-fg: var(--theme-primary-fg); /* 放在主色上的文字颜色 */
+    --color-primary-fg: var(--theme-primary-fg);
 
-    /* 背景色 (Canvas) - 用于暗黑模式切换 */
+    /* 背景色 (Canvas) */
     --color-canvas: var(--theme-canvas);
     --color-card: var(--theme-card);
 
@@ -24,23 +23,29 @@
     --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* 3. 定义默认值 (Light Mode) */
+/* 3. 定义默认值 (Light Mode - Telegram 经典浅色) */
 :root {
-    /* 默认紫色系 (Violet) */
-    --theme-primary: #7c3aed; /* Violet-600 */
+    /* Telegram 官方蓝 */
+    --theme-primary: #3390ec;
     --theme-primary-fg: #ffffff;
 
-    --theme-canvas: #f3f4f6; /* Gray-100 */
-    --theme-card: #ffffff;   /* White */
+    /* 浅灰色背景 (Telegram Web 风格) */
+    --theme-canvas: #f1f2f3;
+
+    /* 纯白卡片 */
+    --theme-card: #ffffff;
 }
 
-/* 4. 定义暗黑模式值 (Dark Mode) */
+/* 4. 定义暗黑模式值 (Dark Mode - Telegram 夜间蓝灰) */
 :root.dark {
-    /* 暗黑模式下，主色调稍微亮一点，背景变深 */
-    --theme-primary: #8b5cf6; /* Violet-500 */
+    /* 暗黑模式下的蓝色稍微亮一点，增加对比度 */
+    --theme-primary: #5eb5f7;
 
-    --theme-canvas: #111827; /* Gray-900 */
-    --theme-card: #1f2937;   /* Gray-800 */
+    /* 深邃的蓝黑色背景 (Telegram Android 深色背景) */
+    --theme-canvas: #0f1621;
+
+    /* 稍微亮一点的蓝灰色 (用于侧边栏或卡片) */
+    --theme-card: #17212b;
 }
 
 /* 5. 基础样式过渡 */

@@ -13,64 +13,93 @@
     {{-- FontAwesome --}}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    {{-- 预加载主题脚本，防止闪烁 --}}
+    {{-- 预加载脚本：防止FOUC（无样式内容闪烁） --}}
     <script>
-        const theme = localStorage.getItem('theme') || 'system';
-        if (theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        // 1. 恢复暗黑模式
+        const mode = localStorage.getItem('theme_mode') || 'system';
+        if (mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
             document.documentElement.classList.add('dark');
+        }
+        // 2. 恢复主题色 (关键！让全站颜色保持一致)
+        const color = localStorage.getItem('theme_color');
+        if (color) {
+            document.documentElement.style.setProperty('--theme-primary', color);
         }
     </script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
-        [x-cloak] { display: none !important; }
+        [x-cloak] {
+            display: none !important;
+        }
     </style>
 </head>
 
-<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300 min-h-screen flex flex-col">
+{{--
+    关键修改：
+    1. bg-gray-50 -> bg-canvas (自动适配 Telegram 灰 / 午夜蓝)
+    2. text-gray-900 -> text-gray-900 (正文颜色通常保持中性，不随主题变色，除非你想让正文也变蓝)
+--}}
+<body class="bg-canvas text-gray-900 dark:text-gray-100 transition-colors duration-300 min-h-screen flex flex-col">
 
-{{-- 全局顶部导航栏 --}}
-<header class="sticky top-0 z-50 w-full backdrop-blur-lg bg-white/70 dark:bg-gray-900/70 border-b border-gray-200 dark:border-gray-800">
+{{--
+    头部导航：
+    1. bg-white -> bg-card (适配卡片背景)
+    2. border-indigo-xxx -> border-primary
+--}}
+<header
+    class="sticky top-0 z-50 w-full backdrop-blur-lg bg-card/80 border-b border-gray-200 dark:border-gray-800 transition-colors duration-300">
     <div class="container mx-auto px-4 h-16 flex items-center justify-between">
         {{-- Brand / Logo --}}
-        <a href="/" class="text-xl font-black tracking-tighter text-indigo-600 dark:text-indigo-400">
-            Gelegram <span class="text-xs opacity-50 font-normal text-gray-500 dark:text-gray-400">Alpha</span>
+        <a href="/" wire:navigate class="text-xl font-black tracking-tighter text-primary transition-colors">
+            Gelegram <span class="text-xs opacity-50 font-normal  dark:text-gray-400">Alpha</span>
         </a>
 
         <div class="flex items-center gap-4">
-            {{-- 语言切换 (示例路由，需后端配合) --}}
+            {{-- 语言切换 --}}
             <div class="relative group" x-data="{ open: false }">
-                <button @click="open = !open" @click.outside="open = false" class="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1 transition-colors">
+                {{-- hover:text-primary --}}
+                <button @click="open = !open" @click.outside="open = false"
+                        class="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-primary flex items-center gap-1 transition-colors">
                     <i class="fa-solid fa-language text-lg"></i>
                     <span class="uppercase">{{ app()->getLocale() }}</span>
                 </button>
 
-                {{-- 语言下拉菜单 --}}
-                <div x-show="open" x-cloak class="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-100 dark:border-gray-700 py-1 overflow-hidden">
-                    <a href="/lang/en" class="block px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">English</a>
-                    <a href="/lang/zh_CN" class="block px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">中文</a>
+                {{-- bg-card --}}
+                <div x-show="open" x-cloak
+                     class="absolute right-0 mt-2 w-32 bg-card rounded-lg shadow-xl border border-gray-100 dark:border-gray-700 py-1 overflow-hidden">
+                    <a href="/lang/en" class="block px-4 py-2 text-sm hover:bg-canvas">English</a>
+                    <a href="/lang/zh_CN" class="block px-4 py-2 text-sm hover:bg-canvas">中文</a>
                 </div>
             </div>
 
-            {{-- 主题切换 (三状态) --}}
+            {{-- 模式切换 (黑/白/系统) --}}
             <div class="relative" x-data="{ open: false }">
-                <button @click="open = !open" @click.outside="open = false" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300">
-                    {{-- 根据当前模式显示不同图标 --}}
-                    <template x-if="theme === 'light'"><i class="fa-solid fa-sun"></i></template>
-                    <template x-if="theme === 'dark'"><i class="fa-solid fa-moon"></i></template>
-                    <template x-if="theme === 'system'"><i class="fa-solid fa-desktop"></i></template>
+                <button @click="open = !open" @click.outside="open = false"
+                        class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300">
+                    <template x-if="mode === 'light'"><i class="fa-solid fa-sun"></i></template>
+                    <template x-if="mode === 'dark'"><i class="fa-solid fa-moon"></i></template>
+                    <template x-if="mode === 'system'"><i class="fa-solid fa-desktop"></i></template>
                 </button>
 
-                {{-- 主题下拉菜单 --}}
-                <div x-show="open" x-transition x-cloak class="absolute right-0 mt-2 w-36 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-100 dark:border-gray-700 py-1 overflow-hidden z-50">
-                    <button @click="setTheme('light')" class="w-full text-left px-4 py-2 text-sm flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-700" :class="{'text-indigo-600 dark:text-indigo-400': theme === 'light'}">
+                {{-- bg-card --}}
+                <div x-show="open" x-transition x-cloak
+                     class="absolute right-0 mt-2 w-36 bg-card rounded-lg shadow-xl border border-gray-100 dark:border-gray-700 py-1 overflow-hidden z-50">
+                    {{-- 选中状态用 text-primary --}}
+                    <button @click="setMode('light')"
+                            class="w-full text-left px-4 py-2 text-sm flex items-center gap-3 hover:bg-canvas"
+                            :class="{'text-primary font-bold': mode === 'light'}">
                         <i class="fa-solid fa-sun w-4"></i> Light
                     </button>
-                    <button @click="setTheme('dark')" class="w-full text-left px-4 py-2 text-sm flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-700" :class="{'text-indigo-600 dark:text-indigo-400': theme === 'dark'}">
+                    <button @click="setMode('dark')"
+                            class="w-full text-left px-4 py-2 text-sm flex items-center gap-3 hover:bg-canvas"
+                            :class="{'text-primary font-bold': mode === 'dark'}">
                         <i class="fa-solid fa-moon w-4"></i> Dark
                     </button>
-                    <button @click="setTheme('system')" class="w-full text-left px-4 py-2 text-sm flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-700" :class="{'text-indigo-600 dark:text-indigo-400': theme === 'system'}">
+                    <button @click="setMode('system')"
+                            class="w-full text-left px-4 py-2 text-sm flex items-center gap-3 hover:bg-canvas"
+                            :class="{'text-primary font-bold': mode === 'system'}">
                         <i class="fa-solid fa-desktop w-4"></i> System
                     </button>
                 </div>
@@ -80,34 +109,44 @@
 </header>
 
 {{-- 主体内容 --}}
-<main class="flex-grow flex flex-col justify-center items-center p-4 animate-in fade-in duration-300 slide-in-from-bottom-4">
+<main
+    class="flex-grow flex flex-col justify-center items-center p-4 animate-in fade-in duration-300 slide-in-from-bottom-4">
     {{ $slot }}
 </main>
 
-{{-- Alpine.js Logic --}}
+{{-- 全局主题管理器 --}}
 <script>
     function themeManager() {
         return {
-            theme: localStorage.getItem('theme') || 'system',
+            mode: localStorage.getItem('theme_mode') || 'system',
 
             init() {
-                this.applyTheme();
+                // 初始化时应用模式
+                this.applyMode();
+
                 // 监听系统颜色变化
                 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-                    if (this.theme === 'system') this.applyTheme();
+                    if (this.mode === 'system') this.applyMode();
+                });
+
+                // 监听兄弟组件（如注册页）发出的颜色变更事件 (可选，进阶功能)
+                window.addEventListener('storage', (e) => {
+                    if (e.key === 'theme_color') {
+                        document.documentElement.style.setProperty('--theme-primary', e.newValue);
+                    }
                 });
             },
 
-            setTheme(val) {
-                this.theme = val;
-                localStorage.setItem('theme', val);
-                this.applyTheme();
+            setMode(val) {
+                this.mode = val;
+                localStorage.setItem('theme_mode', val);
+                this.applyMode();
             },
 
-            applyTheme() {
+            applyMode() {
                 let isDark = false;
-                if (this.theme === 'dark') isDark = true;
-                else if (this.theme === 'light') isDark = false;
+                if (this.mode === 'dark') isDark = true;
+                else if (this.mode === 'light') isDark = false;
                 else isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
                 if (isDark) {
