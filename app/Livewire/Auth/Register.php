@@ -5,7 +5,6 @@ namespace App\Livewire\Auth;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
-use Livewire\Attributes\Layout;
 
 class Register extends Component
 {
@@ -31,7 +30,7 @@ class Register extends Component
         // 1. 验证邀请码 (文件版)
         $invitesPath = 'invites.json';
         if (!Storage::exists($invitesPath)) {
-            $this->addError('invite_code', '系统未初始化。');
+            $this->addError('invite_code', 'please init invtes.json。');
             return;
         }
 
@@ -39,7 +38,7 @@ class Register extends Component
         $code = strtoupper($this->invite_code);
 
         if (!isset($invites[$code]) || $invites[$code]['used'] >= $invites[$code]['total']) {
-            $this->addError('invite_code', '无效或已耗尽的邀请码。');
+            $this->addError('invite_code', 'code not valid');
             return;
         }
 
@@ -57,7 +56,7 @@ class Register extends Component
         Storage::put($invitesPath, json_encode($invites, JSON_PRETTY_PRINT));
 
         auth()->login($user);
-        return redirect()->route('dashboard');
+        return redirect()->route('/');
     }
 
     public function render()
