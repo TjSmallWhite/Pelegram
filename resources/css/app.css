@@ -1,61 +1,94 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
-/* 1. 强制开启 Class 策略的 Dark Mode */
+/* 1. 开启 Dark Mode */
 @variant dark (&:where(.dark, .dark *));
 
 @theme {
-    /* 2. 将 Tailwind 的工具类映射到原生 CSS 变量 */
+    /* --- 字体 --- */
+    --font-sans: "Inter", "Figtree", ui-sans-serif, system-ui, sans-serif;
 
-    /* 主色调 (Primary) */
-    --color-primary: var(--theme-primary);
-    --color-primary-fg: var(--theme-primary-fg);
+    /* --- UI 语义化圆角 --- */
+    --radius-card: 1.5rem;
+    --radius-btn: 0.75rem;
 
-    /* 背景色 (Canvas) */
-    --color-canvas: var(--theme-canvas);
-    --color-card: var(--theme-card);
+    /* --- 颜色定义 (Color Palette) --- */
 
-    /* 字体 */
-    --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+    /* 1. Primary Palette: Slate (岩石灰) - 用于文字、背景、边框 */
+    --color-primary-50: #f8fafc;
+    --color-primary-100: #f1f5f9;
+    --color-primary-200: #e2e8f0;
+    --color-primary-300: #cbd5e1;
+    --color-primary-400: #94a3b8;
+    --color-primary-500: #64748b;
+    --color-primary-600: #475569;
+    --color-primary-700: #334155;
+    --color-primary-800: #1e293b;
+    --color-primary-900: #0f172a;
+    --color-primary-950: #020617;
+
+    /* 2. Accent Palette: Sky Blue (天蓝) - 用于按钮、高亮 */
+    --color-accent-50: #f0f9ff;
+    --color-accent-100: #e0f2fe;
+    --color-accent-200: #bae6fd;
+    --color-accent-300: #7dd3fc;
+    --color-accent-400: #38bdf8;
+    --color-accent-500: #0ea5e9;
+    --color-accent-600: #0284c7;
+    --color-accent-700: #0369a1;
+    --color-accent-800: #075985;
+    --color-accent-900: #0c4a6e;
+    --color-accent-950: #082f49;
+
+    /* 3. Functional Colors */
+    --color-success-50: #ecfdf5;
+    --color-success-500: #10b981;
+    --color-success-600: #059669;
+
+    --color-warning-50: #fffbeb;
+    --color-warning-500: #f59e0b;
+    --color-warning-600: #d97706;
+
+    --color-danger-50: #fff1f2;
+    --color-danger-500: #f43f5e;
+    --color-danger-600: #e11d48;
+
+    /* --- 语义化映射 (CSS 变量) --- */
+    /* 这里的变量将在 :root 中定义具体的值 */
+    --color-canvas: var(--color-canvas);
+    --color-card: var(--color-card);
+    --color-card-border: var(--color-card-border);
 }
 
-/* 3. 定义默认值 (Light Mode - Telegram 经典浅色) */
+/* --- 亮色模式 (Light Mode) --- */
 :root {
-    /* Telegram 官方蓝 */
-    --theme-primary: #3390ec;
-    --theme-primary-fg: #ffffff;
-
-    /* 浅灰色背景 (Telegram Web 风格) */
-    --theme-canvas: #f1f2f3;
-
-    /* 纯白卡片 */
-    --theme-card: #ffffff;
+    /* 背景色 */
+    --color-canvas: var(--color-primary-50); /* 浅灰底 */
+    --color-card: #ffffff;                    /* 白卡片 */
+    --color-card-border: var(--color-primary-200);
 }
 
-/* 4. 定义暗黑模式值 (Dark Mode - Telegram 夜间蓝灰) */
+/* --- 暗色模式 (Dark Mode) --- */
 :root.dark {
-    /* 暗黑模式下的蓝色稍微亮一点，增加对比度 */
-    --theme-primary: #5eb5f7;
-
-    /* 深邃的蓝黑色背景 (Telegram Android 深色背景) */
-    --theme-canvas: #0f1621;
-
-    /* 稍微亮一点的蓝灰色 (用于侧边栏或卡片) */
-    --theme-card: #17212b;
+    /* 背景色：用 Primary 的深色阶 */
+    --color-canvas: #020617; /* Primary-950 */
+    --color-card: #0f172a;   /* Primary-900 */
+    --color-card-border: #1e293b; /* Primary-800 */
 }
 
-/* 5. 基础样式过渡 */
+/* --- 全局样式 --- */
 body {
-    background-color: var(--theme-canvas);
-    color: #1f2937; /* Gray-800 */
+    background-color: var(--color-canvas);
+    color: var(--color-primary-900); /* 默认文字颜色 */
+    font-family: var(--font-sans);
     transition-property: color, background-color, border-color;
     transition-duration: 300ms;
 }
 
 :root.dark body {
-    color: #f3f4f6; /* Gray-100 */
+    color: var(--color-primary-50); /* 暗黑模式文字变白 */
 }
