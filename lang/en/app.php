@@ -14,4 +14,10 @@ return [
     'generating_keys' => 'Generating keys...',
     'have_account' => 'Already have an account?',
     'login' => 'Login',
+    'captcha' => 'Captcha',
+    'system_not_init' => 'System invite code file not initialized.',
+    'invite_code_invalid' => 'Invalid invite code.',
+    'invite_code_exhausted' => 'This invite code has been exhausted.',
+    'auth_failed' => 'Authentication failed.',
+    'captcha_failed' => 'Captcha verification failed, please try again.',
 ];

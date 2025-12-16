@@ -45,15 +45,16 @@ class Register extends Component
 
     public function doRegister()
     {
-        // 1. 基础验证 (含验证码)
+        // 1. 基础验证
+        // 注意：默认的 validation 错误信息 (如 required) Laravel 会自动处理多语言
         $this->validate();
 
-        // 2. 验证邀请码 (指定 disk('local') 确保路径正确)
+        // 2. 验证邀请码
         $invitesPath = 'invites.json';
 
-        // 你的截图显示文件在 storage/app 下，所以必须用 disk('local')
         if (!Storage::disk('local')->exists($invitesPath)) {
-            $this->addError('invite_code', '系统未初始化邀请码文件。');
+            // '系统未初始化邀请码文件。' -> 'app.system_not_init'
+            $this->addError('invite_code', __('app.system_not_init'));
             return;
         }
 
@@ -61,12 +62,14 @@ class Register extends Component
         $code = strtoupper($this->invite_code);
 
         if (!isset($invites[$code])) {
-            $this->addError('invite_code', '无效的邀请码。');
+            // '无效的邀请码。' -> 'app.invite_code_invalid'
+            $this->addError('invite_code', __('app.invite_code_invalid'));
             return;
         }
 
         if ($invites[$code]['used'] >= $invites[$code]['total']) {
-            $this->addError('invite_code', '该邀请码已被用光。');
+            // '该邀请码已被用光。' -> 'app.invite_code_exhausted'
+            $this->addError('invite_code', __('app.invite_code_exhausted'));
             return;
         }
 
@@ -84,7 +87,7 @@ class Register extends Component
         Storage::disk('local')->put($invitesPath, json_encode($invites, JSON_PRETTY_PRINT));
 
         auth()->login($user);
-        return redirect()->route('dashboard'); // 或者 '/'
+        return redirect()->route('dashboard');
     }
 
     public function render()

@@ -62,7 +62,9 @@ class Login extends Component
     // Step 2: 最终登录
     public function doLogin()
     {
-        // 1. 先验验证码，防止 HTTP 暴力破解
+        // 1. 先验验证码
+        // 如果你想自定义验证码错误的提示，可以在 validate 第二个参数传 message，
+        // 或者在 $messages 属性里定义 'captcha.captcha' => __('app.captcha_failed')
         $this->validate([
             'captcha' => 'required|captcha'
         ]);
@@ -71,15 +73,14 @@ class Login extends Component
         $user = User::where('username', $this->username)->first();
 
         if (!$user || $user->password !== $this->auth_hash) {
-            // 注意：其实这一步理论上前端已经验证过了（因为解密私钥成功了）
-            // 这里是服务器做二次兜底
-            $this->addError('username', '认证失败');
-            $this->refreshCaptcha(); // 失败一次就刷新验证码
+            // '认证失败' -> 'app.auth_failed'
+            $this->addError('username', __('app.auth_failed'));
+            $this->refreshCaptcha();
             return;
         }
 
         // 3. 登录
-        Auth::login($user, true); // true = 记住我
+        Auth::login($user, true);
 
         return redirect()->route('dashboard');
     }
