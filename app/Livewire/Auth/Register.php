@@ -34,11 +34,13 @@ class Register extends Component
         'username.unique' => '该用户名已被占用。',
     ];
 
-    public function mount() {
+    public function mount()
+    {
         $this->refreshCaptcha();
     }
 
-    public function refreshCaptcha() {
+    public function refreshCaptcha()
+    {
         // 生成不缓存的 URL
         $this->captchaSrc = captcha_src('flat') . '?' . time();
     }
@@ -87,7 +89,7 @@ class Register extends Component
         Storage::disk('local')->put($invitesPath, json_encode($invites, JSON_PRETTY_PRINT));
 
         auth()->login($user);
-        return redirect()->route('dashboard');
+        return redirect()->route('home');
     }
 
     public function render()

@@ -82,7 +82,7 @@ class Login extends Component
         // 3. 登录
         Auth::login($user, true);
 
-        return redirect()->route('dashboard');
+        return redirect()->route('home');
     }
 
     public function render()
