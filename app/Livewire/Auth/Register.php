@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 
-#[Layout('components.layouts.app')]
+#[Layout('components.layouts.guest')]
 class Register extends Component
 {
     public $username;
@@ -57,6 +57,7 @@ class Register extends Component
         if (!Storage::disk('local')->exists($invitesPath)) {
             // '系统未初始化邀请码文件。' -> 'app.system_not_init'
             $this->addError('invite_code', __('app.system_not_init'));
+            $this->refreshCaptcha();
             return;
         }
 
@@ -66,12 +67,14 @@ class Register extends Component
         if (!isset($invites[$code])) {
             // '无效的邀请码。' -> 'app.invite_code_invalid'
             $this->addError('invite_code', __('app.invite_code_invalid'));
+            $this->refreshCaptcha();
             return;
         }
 
         if ($invites[$code]['used'] >= $invites[$code]['total']) {
             // '该邀请码已被用光。' -> 'app.invite_code_exhausted'
             $this->addError('invite_code', __('app.invite_code_exhausted'));
+            $this->refreshCaptcha();
             return;
         }
 

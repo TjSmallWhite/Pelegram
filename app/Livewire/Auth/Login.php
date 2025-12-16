@@ -4,29 +4,29 @@ namespace App\Livewire\Auth;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash; // <--- 必须引入这个
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 
-#[Layout('components.layouts.app')]
+#[Layout('components.layouts.guest')]
 class Login extends Component
 {
-    // 表单字段
     public $username;
     public $captcha;
 
-    // E2EE 数据交互
+    // 接收前端计算的 SHA-256 Hash
     public $auth_hash;
 
-    // 验证码图片地址 (用于刷新)
     public $captchaSrc;
 
     protected $rules = [
         'username' => 'required',
-        'captcha' => 'required|captcha', // 使用 mews/captcha 的验证规则
+        'captcha' => 'required|captcha',
     ];
 
+    // 自定义验证码错误消息
     protected $messages = [
-        'captcha.captcha' => '人机验证失败，请重试。',
+        'captcha.captcha' => '验证码错误或已过期',
     ];
 
     public function mount()
@@ -36,11 +36,12 @@ class Login extends Component
 
     public function refreshCaptcha()
     {
-        // 生成新的验证码 URL
+        // 加上 time() 防止浏览器缓存图片
         $this->captchaSrc = captcha_src('flat') . '?' . time();
+        // 清空输入框，防止用户误提交旧码
+        $this->captcha = '';
     }
 
-    // Step 1: 前端调用此方法获取用户的盐和加密私钥
     public function getUserData()
     {
         $this->validate(['username' => 'required']);
@@ -48,7 +49,7 @@ class Login extends Component
         $user = User::where('username', $this->username)->first();
 
         if (!$user) {
-            $this->addError('username', '用户不存在');
+            $this->addError('username', __('app.user_not_found') ?? '用户不存在');
             return null;
         }
 
@@ -59,24 +60,25 @@ class Login extends Component
         ];
     }
 
-    // Step 2: 最终登录
     public function doLogin()
     {
+        // 1. 先验证验证码
         $this->validate(['captcha' => 'required|captcha']);
 
         $user = User::where('username', $this->username)->first();
 
-        // 验证 SHA-256 Hash
-        if (!$user || $user->password !== $this->auth_hash) {
-            $this->addError('username', __('app.auth_failed'));
-            $this->refreshCaptcha();
+        // 2. 核心修正：使用 Hash::check 进行比对
+        // 原理：客户端发来 SHA-256，服务器数据库存的是 Bcrypt(SHA-256)
+        // 所以必须用 Hash::check(明文, 密文) 来判断
+        if (!$user || !Hash::check($this->auth_hash, $user->password)) {
+            $this->addError('username', __('app.auth_failed') ?? '认证失败');
+            $this->refreshCaptcha(); // 失败后必须刷新验证码
             return;
         }
 
-        // 建立 Session
+        // 3. 登录成功
         Auth::login($user, true);
 
-        // 跳转首页
         return redirect()->route('home');
     }
 
