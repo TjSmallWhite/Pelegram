@@ -49,7 +49,7 @@
             <div class="flex gap-3">
                 {{-- 输入框 --}}
                 <input type="text" wire:model="captcha"
-                       class="w-1/2 px-4 py-3 rounded-btn bg-primary-50 dark:bg-primary-950/50 border-transparent focus:border-accent-500 focus:bg-card focus:ring-2 focus:ring-accent-500/30 text-primary-900 dark:text-primary-50 transition-all outline-none uppercase placeholder-primary-400"
+                       class="w-1/2 px-4 py-3 rounded-btn bg-primary-50 dark:bg-primary-950/50 border-transparent focus:border-accent-500 focus:bg-card focus:ring-2 focus:ring-accent-500/30 text-primary-900 dark:text-primary-50 transition-all outline-none  placeholder-primary-400"
                        placeholder="CODE">
 
                 {{-- 验证码图片 --}}
@@ -93,20 +93,32 @@
                 async generateAndSubmit() {
                     if (this.password !== this.confirmPassword) return;
                     this.isProcessing = true;
-                    // ... JS 逻辑保持不变 ...
-                    try {
-                        const salt = window.nacl.randomBytes(16);
-                        const saltHex = window.util.encodeBase64(salt);
-                        const authHash = window.dcodeIO.bcrypt.hashSync(this.password, 10);
-                        const keyPair = window.nacl.box.keyPair();
-                        const publicKeyBase64 = window.util.encodeBase64(keyPair.publicKey);
-                        const encryptedPrivateKey = "TEMP_ENC_" + window.util.encodeBase64(keyPair.secretKey);
 
+                    try {
+                        // 1. 生成 KeyPair
+                        const saltHex = window.GelegramCrypto.generateSalt();
+                        const authHash = await window.GelegramCrypto.computeAuthHash(this.password, saltHex);
+                        const keyPair = window.nacl.box.keyPair();
+
+                        // 2. 加密私钥
+                        const derivedKey = await window.GelegramCrypto.deriveKey(this.password, saltHex);
+                        const encryptedPriv = await window.GelegramCrypto.encryptPrivateKey(keyPair.secretKey, derivedKey);
+
+                        // 3. 【关键优化】先把身份存入内存！
+                        // 这样如果 wire:navigate 跳转成功，用户就不用在新页面再输一次密码了
+                        window.GelegramIdentity = {
+                            privateKey: keyPair.secretKey,
+                            publicKey: keyPair.publicKey
+                        };
+
+                        // 4. 提交
                         await this.$wire.set('auth_hash', authHash);
                         await this.$wire.set('salt', saltHex);
-                        await this.$wire.set('public_key', publicKeyBase64);
-                        await this.$wire.set('encrypted_private_key', encryptedPrivateKey);
+                        await this.$wire.set('public_key', window.util.encodeBase64(keyPair.publicKey));
+                        await this.$wire.set('encrypted_private_key', encryptedPriv);
+
                         await this.$wire.doRegister();
+
                     } catch (e) {
                         console.error(e);
                         alert(e.message);

@@ -7,7 +7,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-
+    <meta name="user-logged-in" content="{{ auth()->check() ? 'true' : 'false' }}">
     <title>{{ $title ?? config('app.name', 'Gelegram') }}</title>
 
     {{-- FontAwesome --}}
@@ -113,7 +113,9 @@
     class="flex-grow flex flex-col justify-center items-center p-4 animate-in fade-in duration-300 slide-in-from-bottom-4">
     {{ $slot }}
 </main>
-
+@auth
+    <livewire:auth.unlock-vault />
+@endauth
 {{-- 全局主题管理器 --}}
 <script>
     function themeManager() {

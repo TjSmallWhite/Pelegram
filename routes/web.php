@@ -2,11 +2,10 @@
 
 use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
+use App\Livewire\Home;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome'); // 或者 return view('dashboard');
-})->middleware('auth')
+Route::get('/', Home::class)->middleware('auth')
     ->name('home');
 
 Route::get('/register', Register::class)->middleware('guest')->name('register');

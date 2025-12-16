@@ -29,9 +29,9 @@ class Register extends Component
 
     // 自定义错误信息
     protected $messages = [
-        'captcha.captcha' => '验证码错误，请重试。',
-        'invite_code.required' => '请输入邀请码。',
-        'username.unique' => '该用户名已被占用。',
+        'captcha.captcha' => 'Invalid captcha code.',
+        'invite_code.required' => 'Please enter an invite code.',
+        'username.unique' => 'The username has already been taken.',
     ];
 
     public function mount()

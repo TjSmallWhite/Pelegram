@@ -69,25 +69,34 @@
             return {
                 rawPassword: '',
                 isProcessing: false,
+
                 async performLogin() {
-                    // ... 保持原有逻辑 ...
-                    // 这里省略重复代码
                     this.isProcessing = true;
                     try {
+                        // 1. 获取 Salt
                         const userData = await this.$wire.getUserData();
                         if (!userData) throw new Error("User not found");
-                        const authHash = window.dcodeIO.bcrypt.hashSync(this.rawPassword, 10);
+
+                        // 2. 本地验证密码 (尝试解密)
                         const derivedKey = await window.GelegramCrypto.deriveKey(this.rawPassword, userData.salt);
-                        const privateKeyUint8 = await window.GelegramCrypto.decryptPrivateKey(userData.encrypted_private_key, derivedKey);
+                        // 如果这一步抛错，说明密码错，直接跳到 catch
+                        const privateKey = await window.GelegramCrypto.decryptPrivateKey(userData.encrypted_private_key, derivedKey);
+
+                        // 3. 密码正确！把私钥存入内存
+                        // 这样跳转后，UnlockVault 就发现 "哎？有私钥了"，就不会弹窗了
                         window.GelegramIdentity = {
-                            privateKey: privateKeyUint8,
+                            privateKey: privateKey,
                             publicKey: window.util.decodeBase64(userData.public_key)
                         };
+
+                        // 4. 计算 Hash 发给服务器
+                        const authHash = await window.GelegramCrypto.computeAuthHash(this.rawPassword, userData.salt);
                         await this.$wire.set('auth_hash', authHash);
                         await this.$wire.doLogin();
+
                     } catch (e) {
                         console.error(e);
-                        alert("Login failed");
+                        alert("登录失败：密码错误");
                         this.$wire.refreshCaptcha();
                     } finally {
                         this.isProcessing = false;
