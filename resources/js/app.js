@@ -8,4 +8,4 @@ window.nacl = nacl;
 window.util = util;
 window.dcodeIO = { bcrypt: bcrypt };
 
-console.log('Gelegram Crypto Core Loaded.');
+console.log('Pelegram Crypto Core Loaded.');

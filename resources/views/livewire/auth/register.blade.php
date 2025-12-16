@@ -96,17 +96,17 @@
 
                     try {
                         // 1. 生成 KeyPair
-                        const saltHex = window.GelegramCrypto.generateSalt();
-                        const authHash = await window.GelegramCrypto.computeAuthHash(this.password, saltHex);
+                        const saltHex = window.PelegramCrypto.generateSalt();
+                        const authHash = await window.PelegramCrypto.computeAuthHash(this.password, saltHex);
                         const keyPair = window.nacl.box.keyPair();
 
                         // 2. 加密私钥
-                        const derivedKey = await window.GelegramCrypto.deriveKey(this.password, saltHex);
-                        const encryptedPriv = await window.GelegramCrypto.encryptPrivateKey(keyPair.secretKey, derivedKey);
+                        const derivedKey = await window.PelegramCrypto.deriveKey(this.password, saltHex);
+                        const encryptedPriv = await window.PelegramCrypto.encryptPrivateKey(keyPair.secretKey, derivedKey);
 
                         // 3. 【关键优化】先把身份存入内存！
                         // 这样如果 wire:navigate 跳转成功，用户就不用在新页面再输一次密码了
-                        window.GelegramIdentity = {
+                        window.PelegramIdentity = {
                             privateKey: keyPair.secretKey,
                             publicKey: keyPair.publicKey
                         };

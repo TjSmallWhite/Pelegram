@@ -49,7 +49,7 @@
                     // 我们通过一个 meta 标签或 body class 来判断 Laravel 是否已登录
                     const isLaravelLoggedIn = document.querySelector('meta[name="user-logged-in"]')?.content === 'true';
 
-                    if (isLaravelLoggedIn && !window.GelegramIdentity) {
+                    if (isLaravelLoggedIn && !window.PelegramIdentity) {
                         this.needsUnlock = true;
                     }
 
@@ -67,11 +67,11 @@
                         if (!data) throw new Error("Session expired");
 
                         // 2. 尝试解密
-                        const derivedKey = await window.GelegramCrypto.deriveKey(this.password, data.salt);
-                        const privateKey = await window.GelegramCrypto.decryptPrivateKey(data.encrypted_private_key, derivedKey);
+                        const derivedKey = await window.PelegramCrypto.deriveKey(this.password, data.salt);
+                        const privateKey = await window.PelegramCrypto.decryptPrivateKey(data.encrypted_private_key, derivedKey);
 
                         // 3. 成功！存入内存
-                        window.GelegramIdentity = {
+                        window.PelegramIdentity = {
                             privateKey: privateKey,
                             publicKey: window.util.decodeBase64(data.public_key)
                         };

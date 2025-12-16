@@ -1,7 +1,7 @@
 import nacl from 'tweetnacl';
 import util from 'tweetnacl-util';
 
-window.GelegramCrypto = {
+window.PelegramCrypto = {
     // 1. 生成随机 Salt
     generateSalt() {
         const salt = nacl.randomBytes(16);

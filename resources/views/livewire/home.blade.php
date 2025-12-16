@@ -228,7 +228,7 @@
                 // --- 核心：发送消息 ---
                 async sendMessage() {
                     if (!this.newMessage.trim() || !this.currentUser) return;
-                    if (!window.GelegramIdentity) {
+                    if (!window.PelegramIdentity) {
                         alert("身份未解锁，无法加密消息。请刷新页面解锁。");
                         return;
                     }
@@ -254,7 +254,7 @@
                         // 注意：这里需要完善 crypto.js 增加 computeSharedKey 方法
                         // 暂时假设我们有一个 helper
                         const receiverPubKeyBytes = window.util.decodeBase64(this.currentUser.publicKey);
-                        const myPrivKeyBytes = window.GelegramIdentity.privateKey;
+                        const myPrivKeyBytes = window.PelegramIdentity.privateKey;
 
                         // TweetNaCl Box 加密
                         // 生成一次性 Nonce
@@ -306,7 +306,7 @@
                     }
 
                     // 2. 解密
-                    if (!window.GelegramIdentity) return; // 没解锁，丢弃或缓存
+                    if (!window.PelegramIdentity) return; // 没解锁，丢弃或缓存
 
                     try {
                         // 如果没有对方公钥，需要去获取 (此处省略获取逻辑，假设已知)
