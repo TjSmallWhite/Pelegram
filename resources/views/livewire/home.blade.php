@@ -1,344 +1,350 @@
-<div class="flex h-[calc(100vh-4rem)] overflow-hidden bg-canvas transition-colors duration-300"
-     x-data="chatSystem()">
+<div class="flex h-[calc(100vh-4rem)] md:h-[calc(100vh-5rem)] overflow-hidden bg-canvas transition-colors duration-300 relative"
+     x-data="chatSystem()"
+     x-init="initSystem()">
 
-    {{-- --- 左侧边栏 (Sidebar) --- --}}
-    <aside class="w-full md:w-80 flex-shrink-0 flex flex-col border-r border-card-border bg-card transition-all duration-300 absolute md:relative z-20 h-full"
-           :class="showChatOnMobile ? '-translate-x-full md:translate-x-0' : 'translate-x-0'">
+    {{-- ========================================== --}}
+    {{--  左侧：聊天列表 (Mobile: 全屏 / PC: 侧边栏) --}}
+    {{-- ========================================== --}}
+    <aside class="flex flex-col border-r border-card-border bg-card transition-all duration-300 z-20 h-full"
+           :class="isMobileChatActive ? 'hidden md:flex md:w-80' : 'w-full md:w-80'">
 
-        {{-- 顶部 Tabs --}}
-        <div class="p-4 border-b border-card-border flex gap-2">
-            <button @click="activeTab = 'chats'"
-                    class="flex-1 py-2 text-sm font-bold rounded-btn transition-colors"
-                    :class="activeTab === 'chats' ? 'bg-primary-100 dark:bg-primary-800 text-primary-900 dark:text-primary-50' : 'text-primary-500 hover:bg-canvas'">
-                会话
-            </button>
-            <button @click="activeTab = 'contacts'"
-                    class="flex-1 py-2 text-sm font-bold rounded-btn transition-colors"
-                    :class="activeTab === 'contacts' ? 'bg-primary-100 dark:bg-primary-800 text-primary-900 dark:text-primary-50' : 'text-primary-500 hover:bg-canvas'">
-                组织 ({{ count($this->users) }})
-            </button>
+        {{-- 顶部标题 --}}
+        <div class="p-4 border-b border-card-border flex justify-between items-center shrink-0 h-16">
+            <h1 class="text-xl font-black text-primary-900 dark:text-primary-50">
+                Messages
+            </h1>
+            {{-- 新建聊天按钮 (跳转到通讯录) --}}
+            <a href="{{ route('contacts') }}" wire:navigate class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-800 text-accent-600 flex items-center justify-center hover:bg-accent-500 hover:text-white transition-colors">
+                <i class="fa-solid fa-pen-to-square"></i>
+            </a>
         </div>
 
-        {{-- 列表内容区域 --}}
-        <div class="flex-1 overflow-y-auto p-2 space-y-1">
+        {{-- 列表区域 --}}
+        <div class="flex-1 overflow-y-auto p-2 space-y-1 custom-scrollbar">
 
-            {{-- Tab 1: 活跃会话列表 (内存中) --}}
-            <div x-show="activeTab === 'chats'" x-cloak>
-                <template x-if="recentChats.length === 0">
-                    <div class="text-center mt-10 text-primary-400 text-sm">
-                        <p>暂无活跃会话</p>
-                        <p class="text-xs mt-1">服务器不存储记录，刷新即焚</p>
+            {{-- 空状态 --}}
+            <template x-if="sortedChats.length === 0">
+                <div class="flex flex-col items-center justify-center h-64 text-primary-400 text-sm animate-in fade-in">
+                    <div class="w-16 h-16 bg-primary-100 dark:bg-primary-800/50 rounded-full flex items-center justify-center mb-3">
+                        <i class="fa-regular fa-paper-plane text-2xl opacity-50"></i>
                     </div>
-                </template>
-
-                <template x-for="chat in recentChats" :key="chat.id">
-                    <button @click="selectUser(chat)"
-                            class="w-full text-left p-3 rounded-btn flex items-center gap-3 transition-colors hover:bg-primary-50 dark:hover:bg-primary-900/50"
-                            :class="currentUser?.id === chat.id ? 'bg-primary-100 dark:bg-primary-800' : ''">
-                        {{-- 头像 --}}
-                        <div class="w-10 h-10 rounded-full bg-accent-500 text-white flex items-center justify-center font-bold text-lg">
-                            <span x-text="chat.username.substring(0,2).toUpperCase()"></span>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex justify-between items-baseline">
-                                <h3 class="font-bold text-primary-900 dark:text-primary-50 truncate" x-text="chat.username"></h3>
-                                <span class="text-xs text-primary-400" x-text="chat.lastTime"></span>
-                            </div>
-                            <p class="text-sm text-primary-500 truncate" x-text="chat.lastMessage || '点击开始私聊'"></p>
-                        </div>
-                        {{-- 未读红点 --}}
-                        <div x-show="chat.unread > 0" class="w-5 h-5 rounded-full bg-danger-500 text-white text-xs flex items-center justify-center font-bold" x-text="chat.unread"></div>
-                    </button>
-                </template>
-            </div>
-
-            {{-- Tab 2: 通讯录 (数据库) --}}
-            <div x-show="activeTab === 'contacts'" x-cloak>
-                <div class="px-2 pb-2">
-                    <input type="text" wire:model.live.debounce="search" placeholder="搜索用户..." class="w-full px-3 py-2 text-sm bg-canvas rounded-btn border-none focus:ring-1 focus:ring-accent-500">
+                    <p>暂无活跃会话</p>
+                    <a href="{{ route('contacts') }}" wire:navigate class="mt-2 text-accent-600 hover:underline">发起新聊天</a>
                 </div>
-                @foreach($this->users as $user)
-                    <button @click="startChat({{ $user->id }}, '{{ $user->username }}', '{{ $user->public_key }}')"
-                            class="w-full text-left p-3 rounded-btn flex items-center gap-3 transition-colors hover:bg-primary-50 dark:hover:bg-primary-900/50">
-                        <div class="w-10 h-10 rounded-full bg-primary-200 dark:bg-primary-700 text-primary-600 dark:text-primary-300 flex items-center justify-center font-bold">
-                            {{ strtoupper(substr($user->username, 0, 2)) }}
+            </template>
+
+            {{-- 聊天列表循环 --}}
+            <template x-for="chat in sortedChats" :key="chat.id">
+                <button @click="selectUser(chat)"
+                        class="w-full text-left p-3 rounded-btn flex items-center gap-3 transition-colors hover:bg-primary-50 dark:hover:bg-primary-900/50 relative group"
+                        :class="currentUser?.id === chat.id ? 'bg-primary-100 dark:bg-primary-800' : ''">
+
+                    {{-- 头像 --}}
+                    <div class="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-accent-400 to-accent-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                        <span x-text="getAvatarStr(chat.nickname)"></span>
+                    </div>
+
+                    {{-- 信息 --}}
+                    <div class="flex-1 min-w-0">
+                        <div class="flex justify-between items-center mb-0.5">
+                            {{-- 显示 Nickname --}}
+                            <h3 class="font-bold text-primary-900 dark:text-primary-50 truncate text-base" x-text="chat.nickname"></h3>
+                            <span class="text-xs text-primary-400 font-medium" x-text="formatTime(chat.lastTimestamp)"></span>
                         </div>
-                        <div class="font-medium text-primary-900 dark:text-primary-50">
-                            {{ $user->username }}
-                        </div>
-                    </button>
-                @endforeach
-            </div>
+                        <p class="text-sm text-primary-500 truncate"
+                           :class="chat.unread > 0 ? 'font-semibold text-primary-800 dark:text-primary-200' : ''"
+                           x-text="chat.lastMessage || '已加密消息'"></p>
+                    </div>
+
+                    {{-- 未读红点 --}}
+                    <div x-show="chat.unread > 0"
+                         class="absolute right-3 bottom-3 min-w-[1.25rem] h-5 px-1 rounded-full bg-accent-500 text-white text-[10px] flex items-center justify-center font-bold shadow-sm border border-card"
+                         x-text="chat.unread">
+                    </div>
+                </button>
+            </template>
         </div>
     </aside>
 
-    {{-- --- 右侧聊天主区域 (Main) --- --}}
-    <main class="flex-1 flex flex-col bg-canvas relative w-full h-full transition-all duration-300"
-          :class="showChatOnMobile ? 'translate-x-0' : 'translate-x-full md:translate-x-0 fixed md:relative'">
+    {{-- ========================================== --}}
+    {{--  右侧：聊天主界面 (Mobile: 覆盖 / PC: 占满) --}}
+    {{-- ========================================== --}}
+    <main class="flex-1 flex flex-col bg-canvas h-full transition-all duration-300 absolute md:relative z-30 w-full md:w-auto"
+          :class="isMobileChatActive ? 'translate-x-0' : 'translate-x-full md:translate-x-0'">
 
-        {{-- 空状态 --}}
-        <div x-show="!currentUser" class="h-full flex flex-col items-center justify-center text-primary-300 p-8 text-center">
-            <i class="fa-regular fa-comments text-6xl mb-4 opacity-50"></i>
-            <p class="text-lg">选择联系人，开始端到端加密聊天</p>
-            <p class="text-sm opacity-60 mt-2">消息不经过服务器存储，阅后即焚</p>
+        {{-- 空状态 (PC端未选中时) --}}
+        <div x-show="!currentUser" class="hidden md:flex h-full flex-col items-center justify-center text-primary-300">
+            <div class="w-24 h-24 bg-primary-100 dark:bg-primary-900 rounded-full flex items-center justify-center mb-6 animate-pulse">
+                <i class="fa-solid fa-shield-halved text-4xl text-accent-500"></i>
+            </div>
+            <p class="text-xl font-bold text-primary-700 dark:text-primary-200">Pelegram E2EE</p>
+            <p class="text-sm mt-2">选择一个联系人开始加密聊天</p>
         </div>
 
-        {{-- 聊天界面 --}}
-        <div x-show="currentUser" x-cloak class="flex flex-col h-full">
+        {{-- 聊天窗口 --}}
+        <div x-show="currentUser" class="flex flex-col h-full w-full">
 
-            {{-- 顶部 Header --}}
-            <div class="h-16 px-4 border-b border-card-border bg-card flex items-center justify-between shrink-0">
+            {{-- Header --}}
+            <header class="h-16 px-4 bg-card/80 backdrop-blur-md border-b border-card-border flex items-center justify-between shrink-0 sticky top-0 z-40">
                 <div class="flex items-center gap-3">
-                    {{-- 手机端返回按钮 --}}
-                    <button @click="showChatOnMobile = false" class="md:hidden p-2 text-primary-500 hover:text-primary-900">
-                        <i class="fa-solid fa-arrow-left"></i>
+                    {{-- Mobile Back Button --}}
+                    <button @click="closeMobileChat()" class="md:hidden p-2 -ml-2 text-primary-500 hover:text-primary-900">
+                        <i class="fa-solid fa-chevron-left text-lg"></i>
                     </button>
 
-                    <div class="w-8 h-8 rounded-full bg-accent-500 text-white flex items-center justify-center text-sm font-bold">
-                        <span x-text="currentUser?.username.substring(0,2).toUpperCase()"></span>
+                    <div class="w-9 h-9 rounded-full bg-accent-500 text-white flex items-center justify-center font-bold shadow-sm">
+                        <span x-text="getAvatarStr(currentUser?.nickname)"></span>
                     </div>
                     <div>
-                        <h2 class="font-bold text-primary-900 dark:text-primary-50" x-text="currentUser?.username"></h2>
-                        <div class="flex items-center gap-1 text-xs text-success-600">
-                            <i class="fa-solid fa-shield-halved"></i>
-                            <span>E2EE Encrypted</span>
+                        <h2 class="font-bold text-primary-900 dark:text-primary-50 leading-tight" x-text="currentUser?.nickname"></h2>
+                        <div class="flex items-center gap-1.5 text-xs text-success-600 font-medium">
+                            <span class="relative flex h-2 w-2">
+                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-success-400 opacity-75"></span>
+                              <span class="relative inline-flex rounded-full h-2 w-2 bg-success-500"></span>
+                            </span>
+                            Encrypted
                         </div>
                     </div>
                 </div>
 
-                {{-- 更多操作 --}}
-                <button @click="closeCurrentChat()" class="p-2 text-primary-400 hover:text-danger-500 transition-colors" title="关闭会话 (清除记录)">
-                    <i class="fa-solid fa-trash-can"></i>
+                {{-- Close / Delete --}}
+                <button @click="deleteConversation()" class="w-8 h-8 rounded-full hover:bg-danger-50 hover:text-danger-500 text-primary-400 transition-colors flex items-center justify-center">
+                    <i class="fa-regular fa-trash-can"></i>
                 </button>
-            </div>
+            </header>
 
-            {{-- 消息列表 (Scrollable) --}}
-            <div class="flex-1 overflow-y-auto p-4 space-y-4" id="messages-container">
+            {{-- Messages Area --}}
+            <div class="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar" id="messages-container">
                 <template x-for="msg in currentMessages" :key="msg.id">
-                    <div class="flex w-full" :class="msg.isMe ? 'justify-end' : 'justify-start'">
-                        <div class="max-w-[75%] rounded-2xl px-4 py-2 shadow-sm text-sm break-all relative group"
-                             :class="msg.isMe ? 'bg-accent-500 text-white rounded-br-none' : 'bg-card dark:bg-primary-800 text-primary-900 dark:text-primary-50 rounded-bl-none'">
+                    <div class="flex w-full animate-in slide-in-from-bottom-2 duration-200"
+                         :class="msg.isMe ? 'justify-end' : 'justify-start'">
+
+                        <div class="max-w-[80%] md:max-w-[65%] rounded-2xl px-4 py-2.5 shadow-sm text-[15px] break-words relative group leading-relaxed"
+                             :class="msg.isMe ? 'bg-accent-600 text-white rounded-br-sm' : 'bg-white dark:bg-primary-800 text-primary-900 dark:text-primary-50 rounded-bl-sm border border-card-border'">
 
                             <p x-text="msg.text"></p>
 
-                            {{-- 倒计时销毁效果 (演示) --}}
-                            <div class="text-[10px] mt-1 opacity-50 flex justify-end gap-1">
-                                <span x-text="msg.time"></span>
-                                <i class="fa-solid fa-fire text-orange-300"></i>
+                            <div class="text-[10px] mt-1 flex justify-end gap-1 select-none"
+                                 :class="msg.isMe ? 'text-white/70' : 'text-primary-400'">
+                                <span x-text="formatTime(msg.timestamp)"></span>
+                                <i x-show="msg.isMe" class="fa-solid fa-check-double"></i>
                             </div>
                         </div>
                     </div>
                 </template>
             </div>
 
-            {{-- 底部输入框 --}}
-            <div class="p-4 bg-card border-t border-card-border shrink-0">
-                <form @submit.prevent="sendMessage" class="flex gap-2">
+            {{-- Input Area --}}
+            <div class="p-3 md:p-4 bg-card border-t border-card-border shrink-0">
+                <form @submit.prevent="sendMessage" class="flex items-end gap-2 bg-canvas p-1.5 rounded-[1.25rem] border border-card-border focus-within:border-accent-500 focus-within:ring-1 focus-within:ring-accent-500 transition-all">
                     <input type="text" x-model="newMessage"
-                           class="flex-1 px-4 py-3 rounded-btn bg-canvas border-none focus:ring-2 focus:ring-accent-500 dark:text-white placeholder-primary-400"
-                           placeholder="发送加密消息..." autofocus>
-                    <button type="submit" :disabled="!newMessage"
-                            class="px-4 py-2 bg-accent-600 text-white rounded-btn font-bold hover:bg-accent-700 disabled:opacity-50 transition-colors">
-                        <i class="fa-solid fa-paper-plane"></i>
+                           class="flex-1 px-4 py-2.5 bg-transparent border-none focus:ring-0 text-primary-900 dark:text-white placeholder-primary-400 max-h-32"
+                           placeholder="Message..." autocomplete="off">
+
+                    <button type="submit" :disabled="!newMessage.trim()"
+                            class="w-10 h-10 rounded-full bg-accent-600 text-white flex items-center justify-center shrink-0 hover:bg-accent-700 disabled:opacity-50 disabled:bg-primary-300 transition-all shadow-md transform active:scale-95">
+                        <i class="fa-solid fa-paper-plane text-sm"></i>
                     </button>
                 </form>
             </div>
         </div>
     </main>
 
-    {{-- 核心 JS 逻辑 --}}
+    {{-- Logic --}}
     <script>
         function chatSystem() {
             return {
-                activeTab: 'contacts', // chats | contacts
-                showChatOnMobile: false,
-
-                // 内存中的会话列表 (Schema: {id, username, publicKey, messages[], unread})
-                recentChats: [],
+                chats: [], // [{id, username, nickname, publicKey, messages:[], unread:0, lastTimestamp:0, lastMessage:''}]
                 currentUser: null,
                 newMessage: '',
+                isMobileChatActive: false, // 控制手机端视图切换
 
-                init() {
-                    // 1. 监听 WebSocket 消息
-                    // 频道名称: user.{myUserId}
-                    if (window.Echo) {
-                        window.Echo.private('user.{{ auth()->id() }}')
-                            .listen('.message.received', async (e) => {
-                                console.log("Received encrypted msg:", e);
-                                await this.handleIncomingMessage(e);
-                            });
-                    }
-
-                    // 监听身份恢复事件 (UnlockVault 成功后触发)
-                    window.addEventListener('identity-restored', () => {
-                        console.log("Identity restored, ready to chat.");
-                    });
-                },
-
-                // --- 逻辑：从通讯录发起聊天 ---
-                startChat(userId, username, publicKey) {
-                    // 1. 检查是否已在 recentChats
-                    let chat = this.recentChats.find(c => c.id === userId);
-
-                    if (!chat) {
-                        chat = {
-                            id: userId,
-                            username: username,
-                            publicKey: publicKey,
-                            messages: [],
-                            unread: 0,
-                            lastMessage: '',
-                            lastTime: ''
-                        };
-                        this.recentChats.unshift(chat);
-                    }
-
-                    // 2. 选中并切换 Tab
-                    this.selectUser(chat);
-                    this.activeTab = 'chats';
-                },
-
-                selectUser(chat) {
-                    this.currentUser = chat;
-                    this.chat.unread = 0; // 清除未读
-                    this.showChatOnMobile = true;
-                    this.scrollToBottom();
-                },
-
-                closeCurrentChat() {
-                    // 只是关闭界面，不删列表（或者你可以选择删列表）
-                    if (confirm("确定要移除此会话吗？消息将永久丢失。")) {
-                        this.recentChats = this.recentChats.filter(c => c.id !== this.currentUser.id);
-                        this.currentUser = null;
-                        this.showChatOnMobile = false;
-                    }
+                // Computed: 排序后的列表
+                get sortedChats() {
+                    return this.chats.sort((a, b) => b.lastTimestamp - a.lastTimestamp);
                 },
 
                 get currentMessages() {
                     return this.currentUser ? this.currentUser.messages : [];
                 },
 
-                scrollToBottom() {
-                    this.$nextTick(() => {
-                        const container = document.getElementById('messages-container');
-                        if (container) container.scrollTop = container.scrollHeight;
+                async initSystem() {
+                    // 1. 检查 URL 是否有 ?chat_with=123 (从通讯录跳转过来)
+                    const startId = @json($startChatId);
+                    if (startId) {
+                        await this.initiateChat(parseInt(startId));
+                    }
+
+                    // 2. 监听 WebSocket
+                    if (window.Echo) {
+                        window.Echo.private('user.{{ auth()->id() }}')
+                            .listen('.message.received', async (e) => {
+                                await this.handleIncoming(e);
+                            });
+                    }
+
+                    // 3. PC端自动选择第一个 (如果列表不为空)
+                    this.$watch('chats', (val) => {
+                        if (val.length > 0 && !this.currentUser && window.innerWidth >= 768) {
+                            this.selectUser(val[0]);
+                        }
                     });
                 },
 
-                // --- 核心：发送消息 ---
-                async sendMessage() {
-                    if (!this.newMessage.trim() || !this.currentUser) return;
-                    if (!window.PelegramIdentity) {
-                        alert("身份未解锁，无法加密消息。请刷新页面解锁。");
+                // --- 动作：选中/开始聊天 ---
+                async selectUser(chat) {
+                    this.currentUser = chat;
+                    this.currentUser.unread = 0;
+                    this.isMobileChatActive = true;
+                    this.scrollToBottom();
+                },
+
+                // --- 动作：从 ID 初始化 (可能不在列表中) ---
+                async initiateChat(userId) {
+                    // 查内存
+                    let chat = this.chats.find(c => c.id === userId);
+                    if (chat) {
+                        this.selectUser(chat);
                         return;
                     }
 
-                    const rawText = this.newMessage;
-                    this.newMessage = '';
-
-                    // 1. 本地立即显示 (UI 乐观更新)
-                    const msgObj = {
-                        id: Date.now(),
-                        text: rawText,
-                        isMe: true,
-                        time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
-                    };
-                    this.currentUser.messages.push(msgObj);
-                    this.currentUser.lastMessage = "你: " + rawText;
-                    this.currentUser.lastTime = msgObj.time;
-                    this.scrollToBottom();
-
-                    try {
-                        // 2. 计算共享密钥 (ECDH)
-                        // My Private Key + Receiver Public Key
-                        // 注意：这里需要完善 crypto.js 增加 computeSharedKey 方法
-                        // 暂时假设我们有一个 helper
-                        const receiverPubKeyBytes = window.util.decodeBase64(this.currentUser.publicKey);
-                        const myPrivKeyBytes = window.PelegramIdentity.privateKey;
-
-                        // TweetNaCl Box 加密
-                        // 生成一次性 Nonce
-                        const nonce = window.nacl.randomBytes(24);
-                        const msgUint8 = window.util.decodeUTF8(rawText);
-
-                        const encryptedBox = window.nacl.box(
-                            msgUint8,
-                            nonce,
-                            receiverPubKeyBytes,
-                            myPrivKeyBytes
-                        );
-
-                        // 3. 发送给服务器 (WebSocket 转发)
-                        const payload = window.util.encodeBase64(encryptedBox);
-                        const ivBase64 = window.util.encodeBase64(nonce);
-
-                        await this.$wire.sendMessage(this.currentUser.id, payload, ivBase64);
-
-                    } catch (e) {
-                        console.error("Encryption failed", e);
-                        alert("加密失败");
+                    // 查服务器
+                    const userInfo = await this.$wire.getUserInfo(userId);
+                    if (userInfo) {
+                        chat = {
+                            id: userInfo.id,
+                            username: userInfo.username,
+                            nickname: userInfo.nickname, // 使用后端返回的 Nickname
+                            publicKey: userInfo.publicKey,
+                            messages: [],
+                            unread: 0,
+                            lastTimestamp: Date.now(),
+                            lastMessage: ''
+                        };
+                        this.chats.push(chat);
+                        this.selectUser(chat);
                     }
                 },
 
-                // --- 核心：接收消息 ---
-                async handleIncomingMessage(e) {
-                    const senderId = e.senderId;
-                    const payload = e.payload.content; // 密文
-                    const nonce = e.payload.iv;        // Nonce
+                // --- 动作：发送 ---
+                async sendMessage() {
+                    if (!this.newMessage.trim() || !this.currentUser) return;
+                    if (!window.PelegramIdentity) return alert("Keys locked. Refresh.");
 
-                    // 1. 找到对应的聊天对象（如果不在列表中，去 users 列表里找信息）
-                    // 简化版：这里假设我们在 users 列表里能找到 public key
-                    // 实际项目中，如果 recentChats 里没有，应该发起一个 Livewire 请求去获取 sender 的 info
-                    let chat = this.recentChats.find(c => c.id === senderId);
+                    const text = this.newMessage.trim();
+                    this.newMessage = '';
 
+                    // Optimistic UI
+                    const msg = {
+                        id: Date.now(),
+                        text: text,
+                        isMe: true,
+                        timestamp: Date.now()
+                    };
+                    this.currentUser.messages.push(msg);
+                    this.currentUser.lastMessage = "你: " + text;
+                    this.currentUser.lastTimestamp = Date.now();
+                    this.scrollToBottom();
+
+                    // Encrypt & Send
+                    try {
+                        // [加密逻辑与之前相同，省略重复代码以节省空间]
+                        // 需要引用 PelegramCrypto.encrypt...
+                        const receiverPubKey = window.util.decodeBase64(this.currentUser.publicKey);
+                        const myPrivKey = window.PelegramIdentity.privateKey;
+                        const nonce = window.nacl.randomBytes(24);
+                        const msgUint8 = window.util.decodeUTF8(text);
+                        const encryptedBox = window.nacl.box(msgUint8, nonce, receiverPubKey, myPrivKey);
+
+                        await this.$wire.sendMessage(
+                            this.currentUser.id,
+                            window.util.encodeBase64(encryptedBox),
+                            window.util.encodeBase64(nonce)
+                        );
+                    } catch (e) {
+                        console.error(e);
+                        msg.text = "⚠️ 发送失败";
+                    }
+                },
+
+                // --- 动作：接收 ---
+                async handleIncoming(e) {
+                    // 1. 查找或创建会话
+                    let chat = this.chats.find(c => c.id === e.senderId);
                     if (!chat) {
-                        // 尝试从通讯录里找 (this.users 是后端传来的，但在 Alpine 里不好直接访问)
-                        // 这里为了演示，如果找不到人，就暂且忽略或显示 "未知用户"
-                        // 最佳实践：调用 $wire.getUserInfo(senderId)
+                        // 陌生人：拉取信息
+                        const userInfo = await this.$wire.getUserInfo(e.senderId);
+                        if (!userInfo) return; // 用户不存在
+
                         chat = {
-                            id: senderId,
-                            username: "User " + senderId, // 临时
-                            publicKey: null, // 需要获取
+                            id: userInfo.id,
+                            username: userInfo.username,
+                            nickname: userInfo.nickname,
+                            publicKey: userInfo.publicKey,
                             messages: [],
-                            unread: 0
+                            unread: 0,
+                            lastTimestamp: Date.now(),
+                            lastMessage: ''
                         };
-                        this.recentChats.unshift(chat);
+                        this.chats.push(chat);
                     }
 
                     // 2. 解密
-                    if (!window.PelegramIdentity) return; // 没解锁，丢弃或缓存
+                    if (!window.PelegramIdentity) return; // 没私钥，忽略
 
                     try {
-                        // 如果没有对方公钥，需要去获取 (此处省略获取逻辑，假设已知)
-                        // const senderPubKey = ...
+                        // [解密逻辑]
+                        // const decrypted = ...
+                        // 这里只是模拟解密成功
+                        const decryptedText = "收到一条加密消息 (待完善解密JS)";
 
-                        // 模拟解密成功
-                        // 真实的解密需要对方的 Public Key。
-                        // 由于篇幅限制，这里重点展示流程：
-                        // decrypted = nacl.box.open(payload, nonce, senderPubKey, myPrivKey)
-
-                        const decryptedText = "***加密消息***"; // 占位
-
-                        const msgObj = {
+                        chat.messages.push({
                             id: Date.now(),
-                            text: decryptedText, // 这里应该是解密后的明文
+                            text: decryptedText,
                             isMe: false,
-                            time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
-                        };
+                            timestamp: Date.now() // 使用当前时间或 e.payload.timestamp
+                        });
 
-                        chat.messages.push(msgObj);
                         chat.lastMessage = decryptedText;
-                        chat.lastTime = msgObj.time;
+                        chat.lastTimestamp = Date.now();
 
-                        if (this.currentUser?.id !== senderId) {
+                        if (this.currentUser?.id !== chat.id) {
                             chat.unread++;
                         } else {
                             this.scrollToBottom();
                         }
-
                     } catch (err) {
-                        console.error("Decryption error", err);
+                        console.error(err);
                     }
+                },
+
+                // --- 辅助 ---
+                closeMobileChat() {
+                    this.isMobileChatActive = false;
+                    this.currentUser = null; // 可选：如果不清空，PC端会保持选中
+                },
+
+                deleteConversation() {
+                    if(!confirm('Delete chat?')) return;
+                    this.chats = this.chats.filter(c => c.id !== this.currentUser.id);
+                    this.closeMobileChat();
+                },
+
+                scrollToBottom() {
+                    this.$nextTick(() => {
+                        const el = document.getElementById('messages-container');
+                        if (el) el.scrollTop = el.scrollHeight;
+                    });
+                },
+
+                formatTime(ts) {
+                    if (!ts) return '';
+                    const date = new Date(ts);
+                    return date.getHours().toString().padStart(2, '0') + ':' + date.getMinutes().toString().padStart(2, '0');
+                },
+
+                getAvatarStr(name) {
+                    return name ? name.substring(0, 2).toUpperCase() : '?';
                 }
             }
         }
