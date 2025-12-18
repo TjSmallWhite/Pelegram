@@ -62,3 +62,5 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 #
 php artisan serve
 php artisan reverb:start
+
+php artisan make:livewire

@@ -8,7 +8,7 @@ use App\Livewire\Settings;
 
 Route::middleware('auth')->group(function () {
     Route::get('/', Home::class)->name('home');         // 聊天列表
-    Route::get('/contacts', Home::class)->name('contacts'); // 联系人 (暂时复用 Home，可以在 Home 里根据 Route 判断显示哪个 Tab)
+    Route::get('/contacts', \App\Livewire\Contacts::class)->name('contacts'); // 联系人 (暂时复用 Home，可以在 Home 里根据 Route 判断显示哪个 Tab)
     Route::get('/settings', Settings::class)->name('settings'); // 设置
 });
 Route::get('/register', Register::class)->middleware('guest')->name('register');
