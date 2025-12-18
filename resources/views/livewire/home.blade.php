@@ -156,6 +156,7 @@
             return {
                 chats: [], // [{id, nickname, publicKey, messages:[], unread:0, lastTimestamp:0, lastMessage:''}]
                 currentUser: null,
+                isOfflineLoaded: false,
                 newMessage: '',
                 isMobileChatActive: false, // 控制手机端视图切换
 
@@ -169,13 +170,15 @@
                 },
 
                 async initSystem() {
-                    // 1. 检查 URL 是否有 ?chat_with=123 (从通讯录跳转过来)
-                    const startId = @json($startChatId);
-                    if (startId) {
-                        await this.initiateChat(parseInt(startId));
+                    // --- A. 申请通知权限 ---
+                    if (Notification.permission === 'default') {
+                        Notification.requestPermission();
                     }
 
-                    // 2. 监听 WebSocket
+                    // --- B. 尝试从本地 IndexedDB 恢复聊天记录 ---
+                    await this.loadChatsFromStorage();
+
+                    // --- C. 监听实时消息 ---
                     if (window.Echo) {
                         window.Echo.private('user.{{ auth()->id() }}')
                             .listen('.message.received', async (e) => {
@@ -183,14 +186,58 @@
                             });
                     }
 
-                    // 3. PC端自动选择第一个 (如果列表不为空)
-                    this.$watch('chats', (val) => {
-                        if (val.length > 0 && !this.currentUser && window.innerWidth >= 768) {
-                            this.selectUser(val[0]);
-                        }
+                    // --- D. 拉取服务器离线消息 ---
+                    await this.fetchOfflineMessages();
+
+                    // 自动保存监听 (每当 chats 变化，自动加密保存)
+                    this.$watch('chats', () => {
+                        this.saveChatsToStorage();
                     });
                 },
 
+                async fetchOfflineMessages() {
+                    if (this.isOfflineLoaded) return;
+
+                    // 调用后端
+                    const pendings = await this.$wire.checkPendingMessages();
+
+                    if (pendings && pendings.length > 0) {
+                        console.log(`📥 Received ${pendings.length} offline messages`);
+                        for (let msg of pendings) {
+                            // 构造一个类似 WebSocket 事件的对象
+                            const mockEvent = {
+                                senderId: msg.senderId,
+                                payload: msg.payload,
+                                _injectedUserInfo: msg.senderInfo // 这是一个小技巧，把用户信息透传过去
+                            };
+                            await this.handleIncoming(mockEvent);
+                        }
+                    }
+                    this.isOfflineLoaded = true;
+                },
+
+
+                async saveChatsToStorage() {
+                    if (!window.PelegramIdentity || !window.PelegramIdentity.derivedKey) return;
+
+                    const encrypted = await window.PelegramCrypto.encryptData(this.chats, window.PelegramIdentity.derivedKey);
+                    localStorage.setItem('pelegram_secure_chats_' + '{{ auth()->id() }}', encrypted);
+                },
+
+                async loadChatsFromStorage() {
+                    if (!window.PelegramIdentity || !window.PelegramIdentity.derivedKey) return;
+
+                    const encrypted = localStorage.getItem('pelegram_secure_chats_' + '{{ auth()->id() }}');
+                    if (encrypted) {
+                        try {
+                            const decrypted = await window.PelegramCrypto.decryptData(encrypted, window.PelegramIdentity.derivedKey);
+                            this.chats = decrypted || [];
+                            console.log(`🔓 Loaded ${this.chats.length} chats from storage`);
+                        } catch (e) {
+                            console.error("Failed to decrypt chats from storage:", e);
+                        }
+                    }
+                },
                 // --- 动作：选中/开始聊天 ---
                 async selectUser(chat) {
                     this.currentUser = chat;
@@ -292,20 +339,17 @@
 
                 // --- 动作：接收 ---
                 async handleIncoming(e) {
-                    console.log("📨 Incoming raw:", e);
-
                     // 1. 查找或创建会话
                     let chat = this.chats.find(c => c.id === e.senderId);
-
                     if (!chat) {
-                        // 陌生人：拉取信息
-                        const userInfo = await this.$wire.getUserInfo(e.senderId);
+                        // 优先使用透传过来的信息 (离线消息)，否则去后端查
+                        const userInfo = e._injectedUserInfo || await this.$wire.getUserInfo(e.senderId);
                         if (!userInfo) return;
 
                         chat = {
                             id: userInfo.id,
                             nickname: userInfo.nickname,
-                            publicKey: userInfo.public_key, // 确保后端返回的是 public_key
+                            publicKey: userInfo.public_key,
                             messages: [],
                             unread: 0,
                             lastTimestamp: Date.now(),
@@ -314,67 +358,63 @@
                         this.chats.push(chat);
                     }
 
-                    // 2. 身份检查
+                    // 去重 (防止 WebSocket 和 离线消息 重复推送同一条)
+                    // 我们用 timestamp + content length 做简易指纹，或者后端给 message id
+                    // 这里简单判断：如果最后一条消息时间戳完全一致，可能就是重复的
+                    const msgTime = e.payload.timestamp || Date.now();
+                    const isDuplicate = chat.messages.some(m => Math.abs(m.timestamp - msgTime) < 500);
+                    if (isDuplicate) return;
+
+                    // 2. 解密 (保持原有逻辑)
                     if (!window.PelegramIdentity) return;
 
                     try {
-                        // --- 🔐 核心解密逻辑开始 ---
-
-                        // 准备数据 (Base64 -> Uint8Array)
-                        // 注意：e.payload 是后端 PrivateMessageSent 事件里的 payload 数组
                         const cipherText = window.util.decodeBase64(e.payload.content);
                         const nonce = window.util.decodeBase64(e.payload.iv);
                         const senderPubKey = window.util.decodeBase64(chat.publicKey);
                         const myPrivKey = window.PelegramIdentity.privateKey;
 
-                        // 执行解密
-                        // nacl.box.open(密文, nonce, 发送者公钥, 我的私钥)
-                        const decrypted = window.nacl.box.open(
-                            cipherText,
-                            nonce,
-                            senderPubKey,
-                            myPrivKey
-                        );
+                        const decrypted = window.nacl.box.open(cipherText, nonce, senderPubKey, myPrivKey);
+                        if (!decrypted) throw new Error("Decrypt fail");
 
-                        if (!decrypted) {
-                            throw new Error("Decryption returned null (Signature verification failed)");
-                        }
-
-                        // Uint8Array -> String
                         const decryptedText = window.util.encodeUTF8(decrypted);
 
-                        // --- 🔐 解密结束 ---
-
-                        // 3. 存入内存
                         chat.messages.push({
-                            id: Date.now(),
+                            id: Date.now() + Math.random(), // 唯一ID
                             text: decryptedText,
                             isMe: false,
-                            timestamp: Date.now()
+                            timestamp: msgTime
                         });
 
                         chat.lastMessage = decryptedText;
-                        chat.lastTimestamp = Date.now();
+                        chat.lastTimestamp = msgTime;
 
-                        // 4. 处理未读 & 音效
                         if (this.currentUser?.id !== chat.id) {
                             chat.unread++;
-                            this.playDingSound(); // 🔔 改成叮~
+                            this.playDingSound();
+                            this.sendBrowserNotification(chat.nickname, decryptedText); // 🔔 触发系统通知
                         } else {
                             this.scrollToBottom();
-                            this.playDingSound(); // 🔔 改成叮~
+                            this.playDingSound();
                         }
-
                     } catch (err) {
-                        console.error("❌ Decryption Error:", err);
-                        // 即使解密失败，也显示一条提示，防止消息静默丢失
-                        chat.messages.push({
-                            id: Date.now(),
-                            text: "⚠️ [无法解密的消息]",
-                            isMe: false,
-                            timestamp: Date.now()
+                        console.error(err);
+                    }
+                },
+
+                sendBrowserNotification(senderName, text) {
+                    if (document.visibilityState === 'visible') return; // 如果页面在前台，就不弹系统通知了
+
+                    if (Notification.permission === "granted") {
+                        const notif = new Notification(`来自 ${senderName} new Msg`, {
+                            body: "🔒 New Msg: " + text, // 这里的 text 是解密后的
+                            icon: '/favicon.ico' // 你可以换成 app logo
                         });
-                        chat.unread++;
+
+                        notif.onclick = () => {
+                            window.focus();
+                            notif.close();
+                        };
                     }
                 },
 

@@ -18,21 +18,53 @@ window.PelegramCrypto = {
             .join('');
     },
 
+
+    async encryptData(dataObj, derivedKey) {
+        const str = JSON.stringify(dataObj);
+        const iv = window.crypto.getRandomValues(new Uint8Array(12));
+        const encoded = new TextEncoder().encode(str);
+
+        const encrypted = await window.crypto.subtle.encrypt(
+            {name: "AES-GCM", iv: iv},
+            derivedKey,
+            encoded
+        );
+
+        return window.util.encodeBase64(iv) + "|" + window.util.encodeBase64(new Uint8Array(encrypted));
+    },
+
+    // 解密任意数据
+    async decryptData(encryptedStr, derivedKey) {
+        if (!encryptedStr) return null;
+        const parts = encryptedStr.split('|');
+        const iv = window.util.decodeBase64(parts[0]);
+        const ciphertext = window.util.decodeBase64(parts[1]);
+
+        const decrypted = await window.crypto.subtle.decrypt(
+            {name: "AES-GCM", iv: iv},
+            derivedKey,
+            ciphertext
+        );
+
+        const str = new TextDecoder().decode(decrypted);
+        return JSON.parse(str);
+    },
+
     // 3. 派生密钥 (PBKDF2)
     async deriveKey(password, saltBase64) {
         const enc = new TextEncoder();
         const passwordKey = await window.crypto.subtle.importKey(
             "raw",
             enc.encode(password),
-            { name: "PBKDF2" },
+            {name: "PBKDF2"},
             false,
             ["deriveBits", "deriveKey"]
         );
         const salt = util.decodeBase64(saltBase64);
         return await window.crypto.subtle.deriveKey(
-            { name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256" },
+            {name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256"},
             passwordKey,
-            { name: "AES-GCM", length: 256 },
+            {name: "AES-GCM", length: 256},
             false,
             ["encrypt", "decrypt"]
         );
@@ -42,7 +74,7 @@ window.PelegramCrypto = {
     async encryptPrivateKey(privateKeyUint8, derivedKey) {
         const iv = window.crypto.getRandomValues(new Uint8Array(12));
         const encrypted = await window.crypto.subtle.encrypt(
-            { name: "AES-GCM", iv: iv },
+            {name: "AES-GCM", iv: iv},
             derivedKey,
             privateKeyUint8
         );
@@ -56,7 +88,7 @@ window.PelegramCrypto = {
         const iv = util.decodeBase64(parts[0]);
         const ciphertext = util.decodeBase64(parts[1]);
         const decryptedBuffer = await window.crypto.subtle.decrypt(
-            { name: "AES-GCM", iv: iv },
+            {name: "AES-GCM", iv: iv},
             derivedKey,
             ciphertext
         );
