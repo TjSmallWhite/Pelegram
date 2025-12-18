@@ -178,6 +178,14 @@
                     // --- B. 尝试从本地 IndexedDB 恢复聊天记录 ---
                     await this.loadChatsFromStorage();
 
+                    // --- E. 处理 URL 跳转参数 (修复这里) ---
+                    // 必须放在 loadChatsFromStorage 之后，优先查本地缓存
+                    const startId = @json($startChatId);
+                    if (startId) {
+                        console.log("🔗 Deep link to user:", startId);
+                        await this.initiateChat(parseInt(startId));
+                    }
+
                     // --- C. 监听实时消息 ---
                     if (window.Echo) {
                         window.Echo.private('user.{{ auth()->id() }}')
@@ -189,7 +197,7 @@
                     // --- D. 拉取服务器离线消息 ---
                     await this.fetchOfflineMessages();
 
-                    // 自动保存监听 (每当 chats 变化，自动加密保存)
+                    // 自动保存监听
                     this.$watch('chats', () => {
                         this.saveChatsToStorage();
                     });
