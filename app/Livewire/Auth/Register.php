@@ -92,7 +92,7 @@ class Register extends Component
         Storage::disk('local')->put($invitesPath, json_encode($invites, JSON_PRETTY_PRINT));
 
         auth()->login($user);
-        return redirect()->route('home');
+        return $this->redirect(route('home'), navigate: false);
     }
 
     public function render()

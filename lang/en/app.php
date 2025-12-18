@@ -25,5 +25,8 @@ return [
     'invite_code_invalid' => 'Invalid invite code.',
     'invite_code_exhausted' => 'This invite code has been exhausted.',
     'auth_failed' => 'Authentication failed.',
+    'chats' => 'Chats',
+    'contacts' => 'Contacts',
+    'settings' => 'Settings',
     'captcha_failed' => 'Captcha verification failed, please try again.',
 ];

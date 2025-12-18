@@ -33,23 +33,19 @@
                 <div class="flex items-center gap-4">
                     {{-- 头像 (生成随机渐变色或固定色) --}}
                     <div class="w-12 h-12 rounded-full bg-primary-100 dark:bg-primary-700 text-accent-600 dark:text-accent-300 flex items-center justify-center font-bold text-lg shrink-0 group-hover:bg-accent-500 group-hover:text-white transition-colors">
-                        {{ strtoupper(substr($user->nickname ?? $user->username, 0, 2)) }}
+                        {{ strtoupper(substr($user->nickname , 0, 2)) }}
                     </div>
 
                     {{-- 信息 --}}
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center justify-between">
                             <h3 class="font-bold text-primary-900 dark:text-primary-50 text-base truncate group-hover:text-accent-600 transition-colors">
-                                {{ $user->nickname ?? $user->username }}
+                                {{ $user->nickname  }}
                             </h3>
 
                             {{-- PC端显示的箭头 --}}
                             <i class="fa-solid fa-chevron-right text-primary-300 group-hover:text-accent-500 opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0"></i>
                         </div>
-
-                        <p class="text-sm text-primary-400 font-mono truncate">
-                            {{ '@' . $user->username }}
-                        </p>
                     </div>
                 </div>
             </a>

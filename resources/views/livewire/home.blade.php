@@ -154,7 +154,7 @@
     <script>
         function chatSystem() {
             return {
-                chats: [], // [{id, username, nickname, publicKey, messages:[], unread:0, lastTimestamp:0, lastMessage:''}]
+                chats: [], // [{id, nickname, publicKey, messages:[], unread:0, lastTimestamp:0, lastMessage:''}]
                 currentUser: null,
                 newMessage: '',
                 isMobileChatActive: false, // 控制手机端视图切换
@@ -213,9 +213,8 @@
                     if (userInfo) {
                         chat = {
                             id: userInfo.id,
-                            username: userInfo.username,
                             nickname: userInfo.nickname, // 使用后端返回的 Nickname
-                            publicKey: userInfo.publicKey,
+                            publicKey: userInfo.public_key,
                             messages: [],
                             unread: 0,
                             lastTimestamp: Date.now(),
@@ -228,59 +227,85 @@
 
                 // --- 动作：发送 ---
                 async sendMessage() {
+                    // 1. 基础检查
                     if (!this.newMessage.trim() || !this.currentUser) return;
-                    if (!window.PelegramIdentity) return alert("Keys locked. Refresh.");
+                    const rawText = this.newMessage.trim();
+                    this.newMessage = ''; // 清空输入框
 
-                    const text = this.newMessage.trim();
-                    this.newMessage = '';
-
-                    // Optimistic UI
-                    const msg = {
+                    // 4. UI 乐观更新 (先上屏)
+                    const msgObj = {
                         id: Date.now(),
-                        text: text,
+                        text: rawText,
                         isMe: true,
                         timestamp: Date.now()
                     };
-                    this.currentUser.messages.push(msg);
-                    this.currentUser.lastMessage = "你: " + text;
+                    this.currentUser.messages.push(msgObj);
+                    this.currentUser.lastMessage = "你: " + rawText;
                     this.currentUser.lastTimestamp = Date.now();
                     this.scrollToBottom();
 
-                    // Encrypt & Send
                     try {
-                        // [加密逻辑与之前相同，省略重复代码以节省空间]
-                        // 需要引用 PelegramCrypto.encrypt...
-                        const receiverPubKey = window.util.decodeBase64(this.currentUser.publicKey);
-                        const myPrivKey = window.PelegramIdentity.privateKey;
-                        const nonce = window.nacl.randomBytes(24);
-                        const msgUint8 = window.util.decodeUTF8(text);
-                        const encryptedBox = window.nacl.box(msgUint8, nonce, receiverPubKey, myPrivKey);
+                        console.log("🚀 Starting Encryption...");
 
+                        // 准备密钥
+                        const receiverPubKeyBytes = window.util.decodeBase64(this.currentUser.publicKey);
+                        const myPrivKeyBytes = window.PelegramIdentity.privateKey;
+
+                        console.log("Keys ready:", {
+                            recvLen: receiverPubKeyBytes.length,
+                            myPrivLen: myPrivKeyBytes.length
+                        });
+
+                        // 准备 Nonce (24 bytes for NaCl Box)
+                        const nonce = window.nacl.randomBytes(24);
+
+                        // 编码消息
+                        const msgUint8 = window.util.decodeUTF8(rawText);
+
+                        // 执行加密 (ECDH + XSalsa20 + Poly1305)
+                        const encryptedBox = window.nacl.box(
+                            msgUint8,
+                            nonce,
+                            receiverPubKeyBytes,
+                            myPrivKeyBytes
+                        );
+
+                        console.log("Encrypted successfully, sending to backend...");
+
+                        // 发送给后端
                         await this.$wire.sendMessage(
                             this.currentUser.id,
                             window.util.encodeBase64(encryptedBox),
                             window.util.encodeBase64(nonce)
                         );
+
+                        console.log("✅ Message Sent!");
+
                     } catch (e) {
-                        console.error(e);
-                        msg.text = "⚠️ 发送失败";
+                        console.error("❌ Send Failed Exception:", e);
+                        // 在界面上标记这条消息失败
+                        msgObj.text = "⚠️ 发送失败 (看控制台)";
+                        // 如果是 Livewire 报错，通常在 e.response 里面
+                        if (e.response) console.error("Server Error:", e.response);
                     }
                 },
 
                 // --- 动作：接收 ---
                 async handleIncoming(e) {
+                    console.log("📨 Incoming raw:", e);
+
                     // 1. 查找或创建会话
                     let chat = this.chats.find(c => c.id === e.senderId);
+
                     if (!chat) {
                         // 陌生人：拉取信息
                         const userInfo = await this.$wire.getUserInfo(e.senderId);
-                        if (!userInfo) return; // 用户不存在
+                        if (!userInfo) return;
 
                         chat = {
                             id: userInfo.id,
-                            username: userInfo.username,
                             nickname: userInfo.nickname,
-                            publicKey: userInfo.publicKey,
+                            publicKey: userInfo.public_key, // 确保后端返回的是 public_key
                             messages: [],
                             unread: 0,
                             lastTimestamp: Date.now(),
@@ -289,32 +314,117 @@
                         this.chats.push(chat);
                     }
 
-                    // 2. 解密
-                    if (!window.PelegramIdentity) return; // 没私钥，忽略
+                    // 2. 身份检查
+                    if (!window.PelegramIdentity) return;
 
                     try {
-                        // [解密逻辑]
-                        // const decrypted = ...
-                        // 这里只是模拟解密成功
-                        const decryptedText = "收到一条加密消息 (待完善解密JS)";
+                        // --- 🔐 核心解密逻辑开始 ---
 
+                        // 准备数据 (Base64 -> Uint8Array)
+                        // 注意：e.payload 是后端 PrivateMessageSent 事件里的 payload 数组
+                        const cipherText = window.util.decodeBase64(e.payload.content);
+                        const nonce = window.util.decodeBase64(e.payload.iv);
+                        const senderPubKey = window.util.decodeBase64(chat.publicKey);
+                        const myPrivKey = window.PelegramIdentity.privateKey;
+
+                        // 执行解密
+                        // nacl.box.open(密文, nonce, 发送者公钥, 我的私钥)
+                        const decrypted = window.nacl.box.open(
+                            cipherText,
+                            nonce,
+                            senderPubKey,
+                            myPrivKey
+                        );
+
+                        if (!decrypted) {
+                            throw new Error("Decryption returned null (Signature verification failed)");
+                        }
+
+                        // Uint8Array -> String
+                        const decryptedText = window.util.encodeUTF8(decrypted);
+
+                        // --- 🔐 解密结束 ---
+
+                        // 3. 存入内存
                         chat.messages.push({
                             id: Date.now(),
                             text: decryptedText,
                             isMe: false,
-                            timestamp: Date.now() // 使用当前时间或 e.payload.timestamp
+                            timestamp: Date.now()
                         });
 
                         chat.lastMessage = decryptedText;
                         chat.lastTimestamp = Date.now();
 
+                        // 4. 处理未读 & 音效
                         if (this.currentUser?.id !== chat.id) {
                             chat.unread++;
+                            this.playDingSound(); // 🔔 改成叮~
                         } else {
                             this.scrollToBottom();
+                            this.playDingSound(); // 🔔 改成叮~
                         }
+
                     } catch (err) {
-                        console.error(err);
+                        console.error("❌ Decryption Error:", err);
+                        // 即使解密失败，也显示一条提示，防止消息静默丢失
+                        chat.messages.push({
+                            id: Date.now(),
+                            text: "⚠️ [无法解密的消息]",
+                            isMe: false,
+                            timestamp: Date.now()
+                        });
+                        chat.unread++;
+                    }
+                },
+
+                // --- 🔊 飞剑破空音效 (Web Audio API) ---
+                playDingSound() {
+                    try {
+                        const AudioContext = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioContext) return;
+
+                        // 避免重复创建 context 导致内存泄漏，实际生产中最好把 ctx 放在 init 里复用
+                        // 但为了代码独立性，这里还是用完即关
+                        const ctx = new AudioContext();
+                        const t = ctx.currentTime;
+
+                        // 定义一个生成音调的辅助函数
+                        // freq: 频率, decay: 衰减时间, vol: 音量
+                        const playTone = (freq, decay, vol) => {
+                            const osc = ctx.createOscillator();
+                            const gain = ctx.createGain();
+
+                            osc.type = 'sine'; // 正弦波最像“叮”
+                            osc.frequency.setValueAtTime(freq, t);
+
+                            // 包络 (Envelope)：瞬间达到最大音量，然后指数衰减
+                            gain.gain.setValueAtTime(0, t);
+                            gain.gain.linearRampToValueAtTime(vol, t + 0.01); // 0.01秒起音
+                            gain.gain.exponentialRampToValueAtTime(0.001, t + decay); // 慢慢消失
+
+                            osc.connect(gain);
+                            gain.connect(ctx.destination);
+
+                            osc.start(t);
+                            osc.stop(t + decay);
+                        };
+
+                        // 🎵 组合声音：
+                        // 1. 基础音 (1200Hz) - 明亮的主调
+                        playTone(1200, 1.2, 0.1);
+
+                        // 2. 泛音 (2400Hz) - 增加金属/玻璃质感
+                        playTone(2400, 0.8, 0.05);
+
+                        // 3. 极高频 (4500Hz) - 增加一点点“晶莹剔透”的打击感
+                        playTone(4500, 0.3, 0.02);
+
+                        // 1.5秒后清理上下文
+                        setTimeout(() => ctx.close(), 1500);
+
+                    } catch (e) {
+                        console.error("Audio error", e);
                     }
                 },
 
