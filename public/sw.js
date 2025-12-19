@@ -9,8 +9,8 @@ self.addEventListener('push', function (event) {
     const title = data.title || '新消息';
     const options = {
         body: data.body || '点击查看',
-        icon: data.icon || '/favicon.ico',
-        badge: '/favicon.ico',
+        // icon: data.icon || '/favicon.ico',
+        // badge: '/favicon.ico',
         data: data.data || {},
         vibrate: [200, 100, 200] // 手机震动模式
     };
