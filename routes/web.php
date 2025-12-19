@@ -5,6 +5,7 @@ use App\Livewire\Auth\Register;
 use App\Livewire\Home;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\Settings;
+use Illuminate\Http\Request;
 
 Route::middleware('auth')->group(function () {
     Route::get('/', Home::class)->name('home');         // 聊天列表
@@ -20,3 +21,13 @@ Route::get('lang/{locale}', function ($locale) {
     }
     return redirect()->back();
 });
+
+
+Route::post('/push/subscribe', function (Request $request) {
+    $request->user()->updatePushSubscription(
+        $request->endpoint,
+        $request->keys['p256dh'],
+        $request->keys['auth']
+    );
+    return response()->json(['success' => true]);
+})->middleware('auth');

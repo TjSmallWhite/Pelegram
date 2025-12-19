@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Events\PrivateMessageSent;
 use App\Models\PendingMessage;
 use App\Models\User;
+use App\Notifications\NewEncryptedMessage;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -22,25 +23,24 @@ class Home extends Component
 
     public function checkPendingMessages()
     {
-        // 获取发给我的所有暂存消息
         $messages = PendingMessage::where('receiver_id', Auth::id())
-            ->with('sender:id,username,nickname,public_key') // 预加载发送者信息
+            ->with('sender:id,nickname,public_key')
             ->oldest()
+            ->take(50) // 每次最多拉50条，防止卡死
             ->get();
 
         if ($messages->isEmpty()) return [];
 
-        // 格式化返回给前端
         $payload = $messages->map(function ($msg) {
             return [
-                'id' => $msg->id,
                 'senderId' => $msg->sender_id,
-                'senderInfo' => [ // 透传发送者信息，前端就不用再查 getUserInfo 了
+                'senderInfo' => [
                     'id' => $msg->sender->id,
-                    'nickname' => $msg->sender->nickname ?? $msg->sender->username,
+                    'nickname' => $msg->sender->nickname,
                     'public_key' => $msg->sender->public_key,
                 ],
                 'payload' => [
+                    'id' => $msg->id, // 关键：必须把 ID 给前端
                     'content' => $msg->content,
                     'iv' => $msg->iv,
                     'timestamp' => $msg->created_at->timestamp * 1000
@@ -48,33 +48,56 @@ class Home extends Component
             ];
         })->toArray();
 
-        // 🔥 阅后即焚：拉取后立刻从数据库物理删除
-        PendingMessage::whereIn('id', $messages->pluck('id'))->delete();
+        // ⚠️ 注意：这里不再 delete 了！等待前端 ACK。
 
         return $payload;
     }
 
+    public function markAsDelivered($messageIds)
+    {
+        if (empty($messageIds)) return;
+
+        // 只能删除发给“我”的消息，防止删别人的
+        PendingMessage::whereIn('id', $messageIds)
+            ->where('receiver_id', Auth::id())
+            ->delete();
+    }
+
     // 发送消息
+    public function keepAlive()
+    {
+        // 什么都不用做，中间件会自动更新在线时间
+    }
+
     public function sendMessage($toUserId, $encryptedContent, $iv)
     {
         // A. 广播给在线用户
-        broadcast(new PrivateMessageSent(
-            Auth::id(),
-            $toUserId,
-            $encryptedContent,
-            $iv
-        ))->toOthers();
-
-        // B. 存入离线暂存箱 (新增逻辑)
-        // 只有当接收者不是自己时才存 (虽然前端逻辑应该已经避免了)
+        $msgId = null;
         if ($toUserId !== Auth::id()) {
-            PendingMessage::create([
+            $msg = PendingMessage::create([
                 'sender_id' => Auth::id(),
                 'receiver_id' => $toUserId,
                 'content' => $encryptedContent,
                 'iv' => $iv,
             ]);
+            $msgId = $msg->id;
+
+            // 判断在线状态，决定是否推系统通知
+            $receiver = User::find($toUserId);
+            // 如果不在线，或者你希望始终推送，就在这里推
+            if ($receiver && !$receiver->isOnline()) {
+                $receiver->notify(new NewEncryptedMessage(Auth::user()->nickname));
+            }
         }
+
+        // B. 广播 (带上 ID)
+        broadcast(new PrivateMessageSent(
+            Auth::id(),
+            $toUserId,
+            $encryptedContent,
+            $iv,
+            $msgId // 传进去
+        ))->toOthers();
     }
 
     // --- 供前端 JS 调用：获取用户信息 ---
@@ -93,7 +116,6 @@ class Home extends Component
             'public_key' => $user->public_key,
         ];
     }
-
 
 
     public function render()

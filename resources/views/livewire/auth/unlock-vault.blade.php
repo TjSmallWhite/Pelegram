@@ -73,7 +73,8 @@
                         // 3. 成功！存入内存
                         window.PelegramIdentity = {
                             privateKey: privateKey,
-                            publicKey: window.util.decodeBase64(data.public_key)
+                            publicKey: window.util.decodeBase64(data.public_key),
+                            derivedKey: derivedKey // <--- 别忘了把 derivedKey 也存进去，保存聊天记录加密要用！
                         };
 
                         // 4. 隐藏弹窗

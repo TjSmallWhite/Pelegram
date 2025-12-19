@@ -14,15 +14,20 @@ class PrivateMessageSent implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
+    public $id;
+
     public $senderId;
     public $payload; // 包含密文和IV
     private $receiverId;
 
-    public function __construct($senderId, $receiverId, $content, $iv)
+    public function __construct($senderId, $receiverId, $content, $iv, $id = null) // 接收 ID
     {
         $this->senderId = $senderId;
         $this->receiverId = $receiverId;
+        $this->id = $id; // 赋值
+
         $this->payload = [
+            'id' => $id, // 放入 payload 方便前端读取
             'content' => $content,
             'iv' => $iv,
             'timestamp' => now()->toIso8601String()

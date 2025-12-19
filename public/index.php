@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
+putenv("OPENSSL_CONF=C:/Users/Administrator/PhpstormProjects/Gelegram/openssl.cnf");;
 
 define('LARAVEL_START', microtime(true));
 

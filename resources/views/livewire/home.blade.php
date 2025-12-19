@@ -1,6 +1,7 @@
-<div class="flex h-[calc(100vh-4rem)] md:h-[calc(100vh-5rem)] overflow-hidden bg-canvas transition-colors duration-300 relative"
-     x-data="chatSystem()"
-     x-init="initSystem()">
+<div
+    class="flex h-[calc(100vh-4rem)] md:h-[calc(100vh-5rem)] overflow-hidden bg-canvas transition-colors duration-300 relative"
+    x-data="chatSystem()"
+    x-init="initSystem()">
 
     {{-- ========================================== --}}
     {{--  左侧：聊天列表 (Mobile: 全屏 / PC: 侧边栏) --}}
@@ -14,7 +15,8 @@
                 Messages
             </h1>
             {{-- 新建聊天按钮 (跳转到通讯录) --}}
-            <a href="{{ route('contacts') }}" wire:navigate class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-800 text-accent-600 flex items-center justify-center hover:bg-accent-500 hover:text-white transition-colors">
+            <a href="{{ route('contacts') }}" wire:navigate
+               class="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-800 text-accent-600 flex items-center justify-center hover:bg-accent-500 hover:text-white transition-colors">
                 <i class="fa-solid fa-pen-to-square"></i>
             </a>
         </div>
@@ -25,11 +27,13 @@
             {{-- 空状态 --}}
             <template x-if="sortedChats.length === 0">
                 <div class="flex flex-col items-center justify-center h-64 text-primary-400 text-sm animate-in fade-in">
-                    <div class="w-16 h-16 bg-primary-100 dark:bg-primary-800/50 rounded-full flex items-center justify-center mb-3">
+                    <div
+                        class="w-16 h-16 bg-primary-100 dark:bg-primary-800/50 rounded-full flex items-center justify-center mb-3">
                         <i class="fa-regular fa-paper-plane text-2xl opacity-50"></i>
                     </div>
                     <p>暂无活跃会话</p>
-                    <a href="{{ route('contacts') }}" wire:navigate class="mt-2 text-accent-600 hover:underline">发起新聊天</a>
+                    <a href="{{ route('contacts') }}" wire:navigate
+                       class="mt-2 text-accent-600 hover:underline">发起新聊天</a>
                 </div>
             </template>
 
@@ -40,7 +44,8 @@
                         :class="currentUser?.id === chat.id ? 'bg-primary-100 dark:bg-primary-800' : ''">
 
                     {{-- 头像 --}}
-                    <div class="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-accent-400 to-accent-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                    <div
+                        class="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-accent-400 to-accent-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
                         <span x-text="getAvatarStr(chat.nickname)"></span>
                     </div>
 
@@ -48,8 +53,10 @@
                     <div class="flex-1 min-w-0">
                         <div class="flex justify-between items-center mb-0.5">
                             {{-- 显示 Nickname --}}
-                            <h3 class="font-bold text-primary-900 dark:text-primary-50 truncate text-base" x-text="chat.nickname"></h3>
-                            <span class="text-xs text-primary-400 font-medium" x-text="formatTime(chat.lastTimestamp)"></span>
+                            <h3 class="font-bold text-primary-900 dark:text-primary-50 truncate text-base"
+                                x-text="chat.nickname"></h3>
+                            <span class="text-xs text-primary-400 font-medium"
+                                  x-text="formatTime(chat.lastTimestamp)"></span>
                         </div>
                         <p class="text-sm text-primary-500 truncate"
                            :class="chat.unread > 0 ? 'font-semibold text-primary-800 dark:text-primary-200' : ''"
@@ -69,12 +76,14 @@
     {{-- ========================================== --}}
     {{--  右侧：聊天主界面 (Mobile: 覆盖 / PC: 占满) --}}
     {{-- ========================================== --}}
-    <main class="flex-1 flex flex-col bg-canvas h-full transition-all duration-300 absolute md:relative z-30 w-full md:w-auto"
-          :class="isMobileChatActive ? 'translate-x-0' : 'translate-x-full md:translate-x-0'">
+    <main
+        class="flex-1 flex flex-col bg-canvas h-full transition-all duration-300 absolute md:relative z-30 w-full md:w-auto"
+        :class="isMobileChatActive ? 'translate-x-0' : 'translate-x-full md:translate-x-0'">
 
         {{-- 空状态 (PC端未选中时) --}}
         <div x-show="!currentUser" class="hidden md:flex h-full flex-col items-center justify-center text-primary-300">
-            <div class="w-24 h-24 bg-primary-100 dark:bg-primary-900 rounded-full flex items-center justify-center mb-6 animate-pulse">
+            <div
+                class="w-24 h-24 bg-primary-100 dark:bg-primary-900 rounded-full flex items-center justify-center mb-6 animate-pulse">
                 <i class="fa-solid fa-shield-halved text-4xl text-accent-500"></i>
             </div>
             <p class="text-xl font-bold text-primary-700 dark:text-primary-200">Pelegram E2EE</p>
@@ -85,21 +94,26 @@
         <div x-show="currentUser" class="flex flex-col h-full w-full">
 
             {{-- Header --}}
-            <header class="h-16 px-4 bg-card/80 backdrop-blur-md border-b border-card-border flex items-center justify-between shrink-0 sticky top-0 z-40">
+            <header
+                class="h-16 px-4 bg-card/80 backdrop-blur-md border-b border-card-border flex items-center justify-between shrink-0 sticky top-0 z-40">
                 <div class="flex items-center gap-3">
                     {{-- Mobile Back Button --}}
-                    <button @click="closeMobileChat()" class="md:hidden p-2 -ml-2 text-primary-500 hover:text-primary-900">
+                    <button @click="closeMobileChat()"
+                            class="md:hidden p-2 -ml-2 text-primary-500 hover:text-primary-900">
                         <i class="fa-solid fa-chevron-left text-lg"></i>
                     </button>
 
-                    <div class="w-9 h-9 rounded-full bg-accent-500 text-white flex items-center justify-center font-bold shadow-sm">
+                    <div
+                        class="w-9 h-9 rounded-full bg-accent-500 text-white flex items-center justify-center font-bold shadow-sm">
                         <span x-text="getAvatarStr(currentUser?.nickname)"></span>
                     </div>
                     <div>
-                        <h2 class="font-bold text-primary-900 dark:text-primary-50 leading-tight" x-text="currentUser?.nickname"></h2>
+                        <h2 class="font-bold text-primary-900 dark:text-primary-50 leading-tight"
+                            x-text="currentUser?.nickname"></h2>
                         <div class="flex items-center gap-1.5 text-xs text-success-600 font-medium">
                             <span class="relative flex h-2 w-2">
-                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-success-400 opacity-75"></span>
+                              <span
+                                  class="animate-ping absolute inline-flex h-full w-full rounded-full bg-success-400 opacity-75"></span>
                               <span class="relative inline-flex rounded-full h-2 w-2 bg-success-500"></span>
                             </span>
                             Encrypted
@@ -108,7 +122,8 @@
                 </div>
 
                 {{-- Close / Delete --}}
-                <button @click="deleteConversation()" class="w-8 h-8 rounded-full hover:bg-danger-50 hover:text-danger-500 text-primary-400 transition-colors flex items-center justify-center">
+                <button @click="deleteConversation()"
+                        class="w-8 h-8 rounded-full hover:bg-danger-50 hover:text-danger-500 text-primary-400 transition-colors flex items-center justify-center">
                     <i class="fa-regular fa-trash-can"></i>
                 </button>
             </header>
@@ -119,8 +134,9 @@
                     <div class="flex w-full animate-in slide-in-from-bottom-2 duration-200"
                          :class="msg.isMe ? 'justify-end' : 'justify-start'">
 
-                        <div class="max-w-[80%] md:max-w-[65%] rounded-2xl px-4 py-2.5 shadow-sm text-[15px] break-words relative group leading-relaxed"
-                             :class="msg.isMe ? 'bg-accent-600 text-white rounded-br-sm' : 'bg-white dark:bg-primary-800 text-primary-900 dark:text-primary-50 rounded-bl-sm border border-card-border'">
+                        <div
+                            class="max-w-[80%] md:max-w-[65%] rounded-2xl px-4 py-2.5 shadow-sm text-[15px] break-words relative group leading-relaxed"
+                            :class="msg.isMe ? 'bg-accent-600 text-white rounded-br-sm' : 'bg-white dark:bg-primary-800 text-primary-900 dark:text-primary-50 rounded-bl-sm border border-card-border'">
 
                             <p x-text="msg.text"></p>
 
@@ -136,7 +152,8 @@
 
             {{-- Input Area --}}
             <div class="p-3 md:p-4 bg-card border-t border-card-border shrink-0">
-                <form @submit.prevent="sendMessage" class="flex items-end gap-2 bg-canvas p-1.5 rounded-[1.25rem] border border-card-border focus-within:border-accent-500 focus-within:ring-1 focus-within:ring-accent-500 transition-all">
+                <form @submit.prevent="sendMessage"
+                      class="flex items-end gap-2 bg-canvas p-1.5 rounded-[1.25rem] border border-card-border focus-within:border-accent-500 focus-within:ring-1 focus-within:ring-accent-500 transition-all">
                     <input type="text" x-model="newMessage"
                            class="flex-1 px-4 py-2.5 bg-transparent border-none focus:ring-0 text-primary-900 dark:text-white placeholder-primary-400 max-h-32"
                            placeholder="Message..." autocomplete="off">
@@ -155,6 +172,8 @@
         function chatSystem() {
             return {
                 chats: [], // [{id, nickname, publicKey, messages:[], unread:0, lastTimestamp:0, lastMessage:''}]
+                ackQueue: [], // 待确认的消息ID队列
+                ackTimer: null, // 定时器
                 currentUser: null,
                 isOfflineLoaded: false,
                 newMessage: '',
@@ -165,28 +184,155 @@
                     return this.chats.sort((a, b) => b.lastTimestamp - a.lastTimestamp);
                 },
 
+                pushToAckQueue(msgId) {
+                    if (!msgId) return;
+                    if (!this.ackQueue.includes(msgId)) {
+                        this.ackQueue.push(msgId);
+                    }
+
+                    // 防抖：如果已经有定时器在跑，就不管；否则开启一个2秒后的定时器
+                    if (!this.ackTimer) {
+                        this.ackTimer = setTimeout(() => {
+                            this.flushAckQueue();
+                        }, 2000); // 2秒后批量提交
+                    }
+                },
+
+                async flushAckQueue() {
+                    if (this.ackQueue.length === 0) return;
+
+                    // 1. 取出当前队列所有 ID
+                    const idsToDelete = [...this.ackQueue];
+                    this.ackQueue = []; // 清空队列
+                    this.ackTimer = null; // 重置定时器
+
+                    // 2. 发送给后端
+                    console.log("📤 Acking messages:", idsToDelete);
+                    try {
+                        await this.$wire.markAsDelivered(idsToDelete);
+                    } catch (e) {
+                        console.error("Ack failed, putting back to queue", e);
+                        // 如果失败，把 ID 放回去下次再试（保证可靠性）
+                        this.ackQueue.push(...idsToDelete);
+                    }
+                },
+
                 get currentMessages() {
                     return this.currentUser ? this.currentUser.messages : [];
                 },
 
+                urlBase64ToUint8Array(base64String) {
+                    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+                    const base64 = (base64String + padding)
+                        .replace(/\-/g, '+')
+                        .replace(/_/g, '/');
+                    const rawData = window.atob(base64);
+                    const outputArray = new Uint8Array(rawData.length);
+                    for (let i = 0; i < rawData.length; ++i) {
+                        outputArray[i] = rawData.charCodeAt(i);
+                    }
+                    return outputArray;
+                },
+
+                async enablePushNotifications() {
+                    console.log("🔔 [Step 0] 开始注册推送...");
+                    try {
+                        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+                            console.warn("🚫 浏览器不支持 Service Worker 或 Push API");
+                            return;
+                        }
+
+                        // 1. 注册 SW
+                        // 确保 public 目录下有 sw.js 文件
+                        const registration = await navigator.serviceWorker.register('/sw.js');
+                        console.log("✅ [Step 1] SW 注册成功", registration);
+
+                        // 2. 询问权限
+                        const permission = await Notification.requestPermission();
+                        if (permission !== 'granted') {
+                            console.warn("🚫 用户拒绝了通知权限");
+                            return;
+                        }
+                        console.log("✅ [Step 2] 权限已获取");
+
+                        // 3. 获取并转换 VAPID Key
+                        const vapidPublicKey = "{{ env('VAPID_PUBLIC_KEY') }}";
+                        console.log("🔑 [Step 3] VAPID Key:", vapidPublicKey);
+
+                        if (!vapidPublicKey) {
+                            throw new Error("VAPID_PUBLIC_KEY 为空，请检查 .env 文件");
+                        }
+
+                        const convertedVapidKey = this.urlBase64ToUint8Array(vapidPublicKey);
+
+                        // 4. 发起订阅
+                        // 注意：如果之前已经订阅过，subscribe 会直接返回现有的订阅对象
+                        const subscription = await registration.pushManager.subscribe({
+                            userVisibleOnly: true,
+                            applicationServerKey: convertedVapidKey
+                        });
+                        console.log("✅ [Step 4] 获取订阅对象成功", subscription);
+
+                        // 5. 发送给后端保存
+                        const response = await fetch('/push/subscribe', {
+                            method: 'POST',
+                            body: JSON.stringify(subscription),
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                            }
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`后端返回错误: ${response.status}`);
+                        }
+
+                        console.log("✅ [Step 5] 推送订阅已保存到服务器!");
+
+                    } catch (err) {
+                        // 🔴 这里能把 Alpine 吞掉的错误抓出来！
+                        console.error("❌ 推送注册失败:", err);
+                        alert("推送注册出错: " + err.message);
+                    }
+                },
+
                 async initSystem() {
-                    // --- A. 申请通知权限 ---
+                    console.log("🚀 System Init");
+
+                    // --- A. 尝试加载 (针对 SPA 跳转回来，内存里已有私钥的情况) ---
+                    if (window.PelegramIdentity) {
+                        await this.loadChatsFromStorage();
+                        await this.fetchOfflineMessages();
+                    }
+
+                    // --- B. 关键修复：监听身份恢复事件 (针对 F5 刷新，刚解锁的情况) ---
+                    window.addEventListener('identity-restored', async () => {
+                        console.log("🔓 身份已恢复，正在加载聊天记录...");
+                        // 1. 重新加载本地存储
+                        await this.loadChatsFromStorage();
+
+                        // 2. 重新拉取离线消息
+                        await this.fetchOfflineMessages();
+
+                        // 3. 如果 URL 有参数，尝试发起聊天 (延迟一点确保数据已加载)
+                        const startId = @json($startChatId);
+                        if (startId) {
+                            await this.initiateChat(parseInt(startId));
+                        }
+                    });
+
+                    // --- C. URL 跳转处理 (SPA跳转情况) ---
+                    const startId = @json($startChatId);
+                    if (startId && window.PelegramIdentity) {
+                        await this.initiateChat(parseInt(startId));
+                    }
+
+                    // --- D. 申请通知权限 ---
                     if (Notification.permission === 'default') {
                         Notification.requestPermission();
                     }
 
-                    // --- B. 尝试从本地 IndexedDB 恢复聊天记录 ---
-                    await this.loadChatsFromStorage();
-
-                    // --- E. 处理 URL 跳转参数 (修复这里) ---
-                    // 必须放在 loadChatsFromStorage 之后，优先查本地缓存
-                    const startId = @json($startChatId);
-                    if (startId) {
-                        console.log("🔗 Deep link to user:", startId);
-                        await this.initiateChat(parseInt(startId));
-                    }
-
-                    // --- C. 监听实时消息 ---
+                    // --- E. 监听 Echo ---
                     if (window.Echo) {
                         window.Echo.private('user.{{ auth()->id() }}')
                             .listen('.message.received', async (e) => {
@@ -194,13 +340,18 @@
                             });
                     }
 
-                    // --- D. 拉取服务器离线消息 ---
-                    await this.fetchOfflineMessages();
-
-                    // 自动保存监听
+                    // 自动保存
                     this.$watch('chats', () => {
                         this.saveChatsToStorage();
                     });
+
+                    // 注册推送
+                    this.enablePushNotifications();
+                    setInterval(() => {
+                        // Livewire 的 call 方法会自动触发 UpdateUserActivity 中间件
+                        this.$wire.keepAlive();
+                        // 或者专门写一个空方法: this.$wire.keepAlive();
+                    }, 60 * 1000);
                 },
 
                 async fetchOfflineMessages() {
@@ -377,6 +528,9 @@
                     if (!window.PelegramIdentity) return;
 
                     try {
+                        if (e.payload && e.payload.id) {
+                            this.pushToAckQueue(e.payload.id);
+                        }
                         const cipherText = window.util.decodeBase64(e.payload.content);
                         const nonce = window.util.decodeBase64(e.payload.iv);
                         const senderPubKey = window.util.decodeBase64(chat.publicKey);
@@ -416,7 +570,7 @@
                     if (Notification.permission === "granted") {
                         const notif = new Notification(`来自 ${senderName} new Msg`, {
                             body: "🔒 New Msg: " + text, // 这里的 text 是解密后的
-                            icon: '/favicon.ico' // 你可以换成 app logo
+                            // icon: '/favicon.ico' // 你可以换成 app logo
                         });
 
                         notif.onclick = () => {
@@ -483,7 +637,7 @@
                 },
 
                 deleteConversation() {
-                    if(!confirm('Delete chat?')) return;
+                    if (!confirm('Delete chat?')) return;
                     this.chats = this.chats.filter(c => c.id !== this.currentUser.id);
                     this.closeMobileChat();
                 },
