@@ -16,9 +16,11 @@ class Home extends Component
 {
     use WithFileUploads;
 
-    public $tempUpload;
+    // 🗑️ 已删除 public $tempUpload; (不需要了)
 
-    // 允许通过 URL 参数 ?chat_with=123 直接发起聊天
+    // ✅ 只保留这一个
+    public $tempEncryptedFile;
+
     public $startChatId = null;
 
     public function mount()
@@ -26,12 +28,13 @@ class Home extends Component
         $this->startChatId = request()->query('chat_with');
     }
 
+    // ... checkPendingMessages 方法保持不变 ...
     public function checkPendingMessages()
     {
         $messages = PendingMessage::where('receiver_id', Auth::id())
             ->with('sender:id,nickname,public_key')
             ->oldest()
-            ->take(50) // 每次最多拉50条，防止卡死
+            ->take(50)
             ->get();
 
         if ($messages->isEmpty()) return [];
@@ -45,51 +48,61 @@ class Home extends Component
                     'public_key' => $msg->sender->public_key,
                 ],
                 'payload' => [
-                    'id' => $msg->id, // 关键：必须把 ID 给前端
+                    'id' => $msg->id,
                     'content' => $msg->content,
                     'iv' => $msg->iv,
                     'timestamp' => $msg->created_at->timestamp * 1000
                 ]
             ];
         })->toArray();
-
-        // ⚠️ 注意：这里不再 delete 了！等待前端 ACK。
-
         return $payload;
     }
 
-    public function uploadEncryptedFile()
+    // 🗑️ 已删除 uploadEncryptedFile() 方法 (不需要了)
+
+    // ✅ 核心上传保存方法
+    public function saveEncryptedFile()
     {
-        // 验证（允许大一点，因为包含了加密开销）
+        // 1. 判空检查
+        if (!$this->tempEncryptedFile) {
+            \Log::error("saveEncryptedFile: tempEncryptedFile is null");
+            throw new \Exception("文件上传未完成(变量为空)，请重试");
+        }
+
+        // 2. 尝试获取路径，如果文件丢失，getRealPath() 可能会返回 false
+        $realPath = $this->tempEncryptedFile->getRealPath();
+        if (!$realPath || !file_exists($realPath)) {
+            \Log::error("saveEncryptedFile: 临时文件不存在 -> " . ($realPath ?: 'null'));
+            throw new \Exception("服务器临时文件丢失，可能因文件过大或权限不足");
+        }
+
+        // 3. 验证
         $this->validate([
-            'tempUpload' => 'required|file|max:10240', // 10MB
+            'tempEncryptedFile' => 'required|file|max:51200', // 调整到 50MB
         ]);
 
-        // 存到 public 盘或者 s3，文件名随机
-        $path = $this->tempUpload->store('encrypted-files', 'public');
+        // 4. 保存
+        $path = $this->tempEncryptedFile->store('encrypted-files', 'public');
+
+        // 5. 清理变量 (防止下次请求复用)
+        $this->tempEncryptedFile = null;
 
         return asset('storage/' . $path);
     }
 
+    // ... markAsDelivered, keepAlive, sendMessage, getUserInfo, render 保持不变 ...
     public function markAsDelivered($messageIds)
     {
         if (empty($messageIds)) return;
-
-        // 只能删除发给“我”的消息，防止删别人的
         PendingMessage::whereIn('id', $messageIds)
             ->where('receiver_id', Auth::id())
             ->delete();
     }
 
-    // 发送消息
-    public function keepAlive()
-    {
-        // 什么都不用做，中间件会自动更新在线时间
-    }
+    public function keepAlive() {}
 
     public function sendMessage($toUserId, $encryptedContent, $iv)
     {
-        // A. 广播给在线用户
         $msgId = null;
         if ($toUserId !== Auth::id()) {
             $msg = PendingMessage::create([
@@ -99,42 +112,24 @@ class Home extends Component
                 'iv' => $iv,
             ]);
             $msgId = $msg->id;
-
-            // 判断在线状态，决定是否推系统通知
             $receiver = User::find($toUserId);
-            // 如果不在线，或者你希望始终推送，就在这里推
             if ($receiver && !$receiver->isOnline()) {
                 $receiver->notify(new NewEncryptedMessage(Auth::user()->nickname));
             }
         }
-
-        // B. 广播 (带上 ID)
-        broadcast(new PrivateMessageSent(
-            Auth::id(),
-            $toUserId,
-            $encryptedContent,
-            $iv,
-            $msgId // 传进去
-        ))->toOthers();
+        broadcast(new PrivateMessageSent(Auth::id(), $toUserId, $encryptedContent, $iv, $msgId))->toOthers();
     }
 
-    // --- 供前端 JS 调用：获取用户信息 ---
-    // 当收到消息(只知道sender_id) 或 URL带参数时调用
     public function getUserInfo($userId)
     {
-        $user = User::select('id', 'username', 'nickname', 'public_key')
-            ->find($userId);
-
+        $user = User::select('id', 'username', 'nickname', 'public_key')->find($userId);
         if (!$user) return null;
-
         return [
             'id' => $user->id,
-            'username' => $user->username,
-            'nickname' => $user->nickname ?? $user->username, // 优先显示昵称
+            'nickname' => $user->nickname,
             'public_key' => $user->public_key,
         ];
     }
-
 
     public function render()
     {

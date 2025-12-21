@@ -353,9 +353,14 @@
                         const finalBuffer = new Uint8Array(fileNonce.length + encryptedFile.length);
                         finalBuffer.set(fileNonce);
                         finalBuffer.set(encryptedFile, fileNonce.length);
+
                         const uploadBlob = new Blob([finalBuffer]);
 
-                        // 上传到 Livewire
+                        console.log("📦 准备上传 Blob, 大小:", uploadBlob.size);
+                        if (uploadBlob.size === 0) {
+                            alert("❌ 错误：加密文件大小为 0，无法上传！");
+                            return;
+                        }
                         const url = await new Promise((resolve, reject) => {
                             this.$wire.upload('tempEncryptedFile', uploadBlob,
                                 () => this.$wire.saveEncryptedFile().then(u => resolve(u)),
