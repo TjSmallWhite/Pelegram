@@ -7,10 +7,10 @@
         {{-- 个人信息卡片 --}}
         <div class="bg-card p-6 rounded-card shadow-sm border border-card-border flex items-center gap-4">
             <div class="w-16 h-16 rounded-full bg-accent-500 text-white flex items-center justify-center text-2xl font-bold">
-                {{ strtoupper(substr(auth()->user()->username, 0, 2)) }}
+                {{ strtoupper(substr(auth()->user()->nickname, 0, 2)) }}
             </div>
             <div>
-                <h2 class="text-xl font-bold">{{ auth()->user()->username }}</h2>
+                <h2 class="text-xl font-bold">{{ auth()->user()->nickname }}</h2>
                 <p class="text-primary-500 text-sm">ID: {{ auth()->user()->id }}</p>
                 <div class="mt-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-success-50 text-success-600 border border-success-500/20">
                     已连接 E2EE
@@ -71,6 +71,5 @@
                 退出登录将清除内存中的密钥，下次需重新输入密码。
             </p>
         </section>
-
     </div>
 </div>

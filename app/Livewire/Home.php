@@ -9,10 +9,15 @@ use App\Notifications\NewEncryptedMessage;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\WithFileUploads;
 
 #[Layout('components.layouts.app')]
 class Home extends Component
 {
+    use WithFileUploads;
+
+    public $tempUpload;
+
     // 允许通过 URL 参数 ?chat_with=123 直接发起聊天
     public $startChatId = null;
 
@@ -51,6 +56,19 @@ class Home extends Component
         // ⚠️ 注意：这里不再 delete 了！等待前端 ACK。
 
         return $payload;
+    }
+
+    public function uploadEncryptedFile()
+    {
+        // 验证（允许大一点，因为包含了加密开销）
+        $this->validate([
+            'tempUpload' => 'required|file|max:10240', // 10MB
+        ]);
+
+        // 存到 public 盘或者 s3，文件名随机
+        $path = $this->tempUpload->store('encrypted-files', 'public');
+
+        return asset('storage/' . $path);
     }
 
     public function markAsDelivered($messageIds)
